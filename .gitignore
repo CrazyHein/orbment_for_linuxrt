@@ -1,0 +1,100 @@
+# ##########################
+# Prerequisites
+# ##########################
+*.d
+
+# ##########################
+# Compiled Object files
+# ##########################
+*.slo
+*.lo
+*.o
+*.obj
+
+# ##########################
+# Compiled Executables
+# ##########################
+*.exe
+*.out
+*.app
+
+# ##########################
+# Libraries
+# ##########################
+*.lib
+*.a
+*.so
+*.dylib
+*.dll
+
+# ##########################
+# Eclipse / CDT (C/C++ Development Tooling) specific
+# ##########################
+# CDT 项目核心文件
+#.cproject
+
+# 项目描述文件 (除非团队需要共享，否则建议忽略)
+#.project
+
+# 自动生成的设置目录
+.settings/
+
+# 编译输出目录 (具体名称取决于你的构建配置)
+Debug/
+Release/
+
+# 本地运行/调试配置
+*.launch
+
+# 外部工具构建器
+.externalToolBuilders/
+
+# ##########################
+# Build / output artifacts
+# ##########################
+bin/
+build/
+tmp/
+*.tmp
+*.bak
+*.swp
+*~.nib
+local.properties
+.loadpath
+
+# ##########################
+# OS generated files (Windows / Linux / Mac)
+# ##########################
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# Mac
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# ##########################
+# Logs & databases
+# ##########################
+*.log
+*.sql
+*.sqlite
+
+# ##########################
+# Archive files (usually not needed in repo)
+# ##########################
+*.zip
+*.tar.gz
+*.rar
+*.7z
