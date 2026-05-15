@@ -958,12 +958,12 @@ void io_control::_do_device_control(void *param)
 		(*iter)->exchange_control_data(nullptr);
 }
 
-void io_control::_do_process_control(uint32_t us, uint32_t ms, uint32_t cycles, uint32_t period_smp, uint32_t period_max,uint32_t period_min)
+void io_control::_do_process_control(uint32_t us, uint32_t ms, uint32_t cycles, uint32_t period_smp, uint32_t period_max,uint32_t period_min, uint32_t duty_smp, uint32_t duty_max,uint32_t duty_min)
 {
 	if(cycles % __rlink_server_configuration.acquisition_rate == 0)
 		__pdo_manager_ptr->push_rx_pdo(us);
 
-	__pdo_manager_ptr->import_rx_pdo(us, ms, period_smp, period_max, period_min, __rcp_engine);
+	__pdo_manager_ptr->import_rx_pdo(us, ms, period_smp, period_max, period_min, duty_smp, duty_max, duty_min, __rcp_engine);
 	if(_user_io_process_routine != nullptr)
 	{
 		_user_io_process_routine(us, ms, cycles, period_smp, period_max, period_min);
@@ -972,7 +972,7 @@ void io_control::_do_process_control(uint32_t us, uint32_t ms, uint32_t cycles, 
 	{
 		p.second->operate(us, ms, cycles, period_smp, period_max, period_min);
 	}
-	__pdo_manager_ptr->export_tx_pdo(us, ms, period_smp, period_max, period_min, __rcp_engine);
+	__pdo_manager_ptr->export_tx_pdo(us, ms, period_smp, period_max, period_min, duty_smp, duty_max, duty_min, __rcp_engine);
 	__pdo_manager_ptr->apply_intlks();
 
 	if(cycles % __rlink_server_configuration.acquisition_rate == 0)
@@ -1023,12 +1023,15 @@ void* io_control::__io_scan_routine(void *param)
 	pHost->__dl_task_info_ptr->device_write(orb_dlink::MAKE_TASK_INFO_ADDR(pHost->__task_info_item_for_ioscan.index),
 			sizeof(orb_dlink::SEGMENT_TASK_INFO_ITEM_T), (uint8_t*)&(pHost->__task_info_item_for_ioscan));
 
-	timespec scanTime{}, lastScanTime{}, loopTime{}, runTime{};
+	timespec scanTime{}, lastScanTime{}, loopTime{}, runTime{}, doneTime{}, dutyTime{};
 	uint32_t us{}, ms{};
 	uint32_t lsmpus{pHost->__io_scan_task_configuration.task_period_in_ms * 1000}, lmaxus{pHost->__io_scan_task_configuration.task_period_in_ms * 1000}, lminus{pHost->__io_scan_task_configuration.task_period_in_ms * 1000};
+	uint32_t dsmpus{pHost->__io_scan_task_configuration.task_period_in_ms * 1000}, dmaxus{pHost->__io_scan_task_configuration.task_period_in_ms * 1000}, dminus{pHost->__io_scan_task_configuration.task_period_in_ms * 1000};
 	timespec primaryTaskBootTime{};
-	timespec minDelta{std::numeric_limits<decltype(timespec::tv_sec)>::max(), std::numeric_limits<decltype(timespec::tv_nsec)>::max()};
-	timespec maxDelta{std::numeric_limits<decltype(timespec::tv_sec)>::min(), std::numeric_limits<decltype(timespec::tv_nsec)>::min()};
+	timespec minDeltaLoop{std::numeric_limits<decltype(timespec::tv_sec)>::max(), std::numeric_limits<decltype(timespec::tv_nsec)>::max()};
+	timespec maxDeltaLoop{std::numeric_limits<decltype(timespec::tv_sec)>::min(), std::numeric_limits<decltype(timespec::tv_nsec)>::min()};
+	timespec minDeltaDuty{std::numeric_limits<decltype(timespec::tv_sec)>::max(), std::numeric_limits<decltype(timespec::tv_nsec)>::max()};
+	timespec maxDeltaDuty{std::numeric_limits<decltype(timespec::tv_sec)>::min(), std::numeric_limits<decltype(timespec::tv_nsec)>::min()};
 	bool lastScanTimeValid = false;
 	uint32_t scanCounter = 0;
 
@@ -1070,21 +1073,33 @@ void* io_control::__io_scan_routine(void *param)
 					pHost->__task_info_item_for_ioscan.task_periodic_param.monitoring_time_sec = loopTime.tv_sec;
 					pHost->__task_info_item_for_ioscan.task_periodic_param.monitoring_time_nsec = loopTime.tv_nsec;
 
-					if(orb_utility::timespec_compare(&loopTime, &maxDelta) > 0)
+					if(orb_utility::timespec_compare(&loopTime, &maxDeltaLoop) > 0)
 					{
 						pHost->__task_info_item_for_ioscan.task_periodic_param.max_monitoring_time_sec = loopTime.tv_sec;
 						pHost->__task_info_item_for_ioscan.task_periodic_param.max_monitoring_time_nsec = loopTime.tv_nsec;
-						maxDelta = loopTime;
+						maxDeltaLoop = loopTime;
 						lmaxus = orb_utility::timespec_to_us(&loopTime);
 					}
-					if(orb_utility::timespec_compare(&loopTime, &minDelta) < 0)
+					if(orb_utility::timespec_compare(&loopTime, &minDeltaLoop) < 0)
 					{
 						pHost->__task_info_item_for_ioscan.task_periodic_param.min_monitoring_time_sec = loopTime.tv_sec;
 						pHost->__task_info_item_for_ioscan.task_periodic_param.min_monitoring_time_nsec = loopTime.tv_nsec;
-						minDelta = loopTime;
+						minDeltaLoop = loopTime;
 						lminus = orb_utility::timespec_to_us(&loopTime);
 					}
 					lsmpus = orb_utility::timespec_to_us(&loopTime);
+
+					if(orb_utility::timespec_compare(&dutyTime, &maxDeltaDuty) > 0)
+					{
+						maxDeltaDuty = dutyTime;
+						dmaxus = orb_utility::timespec_to_us(&dutyTime);
+					}
+					if(orb_utility::timespec_compare(&dutyTime, &minDeltaDuty) < 0)
+					{
+						minDeltaDuty = dutyTime;
+						dminus = orb_utility::timespec_to_us(&dutyTime);
+					}
+					dsmpus = orb_utility::timespec_to_us(&dutyTime);
 				}
 				lastScanTime = scanTime;
 
@@ -1097,8 +1112,11 @@ void* io_control::__io_scan_routine(void *param)
 				if(pHost->_user_io_pre_process_routine != nullptr)
 					pHost->_user_io_pre_process_routine(us, ms, scanCounter, lsmpus, lmaxus, lminus);
 
-				pHost->_do_process_control(us, ms, scanCounter, lsmpus, lmaxus, lminus);
+				pHost->_do_process_control(us, ms, scanCounter, lsmpus, lmaxus, lminus, dsmpus, dmaxus, dminus);
 				scanCounter++;
+
+				clock_gettime(CLOCK_MONOTONIC, &doneTime);
+				orb_utility::timespec_diff(&scanTime, &doneTime, &dutyTime);
 			}
 			catch(orbment_ex &e)
 			{

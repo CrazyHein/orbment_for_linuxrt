@@ -136,24 +136,6 @@ typedef struct R_EC92_DEVICE_CONTROL_OUT_DATA
 	};
 }R_EC92_DEVICE_CONTROL_OUT_DATA_T;
 
-typedef struct R_EC92_DEVICE_PROCESS_IN_DATA
-{
-	R_EC92_MASTER_DIAG_INFO_T							diagnostic_info;
-	uint8_t												slave_io_com[R_EC92_SALVES_CAPACITY / 8];
-	uint16_t											slave_error_status[R_EC92_SALVES_CAPACITY];
-	uint16_t											master_state_machine;
-	uint16_t											slave_state_machine[R_EC92_SALVES_CAPACITY];
-	uint16_t 											tx_pdo_data[R_EC92_INPUT_DATA_SIZE_IN_WORD];
-	uint16_t 											rx_pdo_data[R_EC92_OUTPUT_DATA_SIZE_IN_WORD];
-}R_EC92_DEVICE_PROCESS_IN_DATA_T;
-
-typedef struct R_EC92_DEVICE_PROCESS_OUT_DATA
-{
-	uint16_t 											rx_pdo_data[R_EC92_OUTPUT_DATA_SIZE_IN_WORD];
-}R_EC92_DEVICE_PROCESS_OUT_DATA_T;
-
-#pragma pack()
-
 //typedef struct R_EC92_DEVICE_PROCESS_IN_DATA
 //{
 //	R_EC92_MASTER_DIAG_INFO_T							diagnostic_info;
@@ -161,14 +143,32 @@ typedef struct R_EC92_DEVICE_PROCESS_OUT_DATA
 //	uint16_t											slave_error_status[R_EC92_SALVES_CAPACITY];
 //	uint16_t											master_state_machine;
 //	uint16_t											slave_state_machine[R_EC92_SALVES_CAPACITY];
-//	alignas(16) uint16_t 								tx_pdo_data[R_EC92_INPUT_DATA_SIZE_IN_WORD];
-//	alignas(16) uint16_t 								rx_pdo_data[R_EC92_OUTPUT_DATA_SIZE_IN_WORD];
+//	uint16_t 											tx_pdo_data[R_EC92_INPUT_DATA_SIZE_IN_WORD];
+//	uint16_t 											rx_pdo_data[R_EC92_OUTPUT_DATA_SIZE_IN_WORD];
 //}R_EC92_DEVICE_PROCESS_IN_DATA_T;
 //
 //typedef struct R_EC92_DEVICE_PROCESS_OUT_DATA
 //{
-//	alignas(16) uint16_t 								rx_pdo_data[R_EC92_OUTPUT_DATA_SIZE_IN_WORD];
+//	uint16_t 											rx_pdo_data[R_EC92_OUTPUT_DATA_SIZE_IN_WORD];
 //}R_EC92_DEVICE_PROCESS_OUT_DATA_T;
+
+#pragma pack()
+
+typedef struct R_EC92_DEVICE_PROCESS_IN_DATA
+{
+	R_EC92_MASTER_DIAG_INFO_T							diagnostic_info;
+	uint8_t												slave_io_com[R_EC92_SALVES_CAPACITY / 8];
+	uint16_t											slave_error_status[R_EC92_SALVES_CAPACITY];
+	uint16_t											master_state_machine;
+	uint16_t											slave_state_machine[R_EC92_SALVES_CAPACITY];
+	alignas(16) uint16_t 								tx_pdo_data[R_EC92_INPUT_DATA_SIZE_IN_WORD];
+	alignas(16) uint16_t 								rx_pdo_data[R_EC92_OUTPUT_DATA_SIZE_IN_WORD];
+}R_EC92_DEVICE_PROCESS_IN_DATA_T;
+
+typedef struct R_EC92_DEVICE_PROCESS_OUT_DATA
+{
+	alignas(16) uint16_t 								rx_pdo_data[R_EC92_OUTPUT_DATA_SIZE_IN_WORD];
+}R_EC92_DEVICE_PROCESS_OUT_DATA_T;
 
 }
 #endif /* MAIN_DEVICE_HELPER_NET_ECAT_R_EC92_DEVICE_HELPER_DEF_HPP_ */

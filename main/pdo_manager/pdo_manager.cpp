@@ -174,7 +174,8 @@ void pdo_manager::file_md5_hash(MD5_HASH *variable_catalogue, MD5_HASH *io_list)
 		memcpy(io_list, &__io_list_file_md5_hash, sizeof(MD5_HASH));
 }
 
-void pdo_manager::import_rx_pdo(uint32_t us, uint32_t ms, uint32_t period_smp, uint32_t period_max,uint32_t period_min, const std::shared_ptr<orb_ilink::engine> &engine) noexcept
+void pdo_manager::import_rx_pdo(uint32_t us, uint32_t ms, uint32_t period_smp, uint32_t period_max,uint32_t period_min, uint32_t duty_smp, uint32_t duty_max, uint32_t duty_min,
+		const std::shared_ptr<orb_ilink::engine> &engine) noexcept
 {
 //	pthread_mutex_lock(&__rx_pdo_lock);
 //	pthread_mutex_lock(&__tx_pdo_lock);
@@ -322,7 +323,8 @@ void pdo_manager::export_rx_pdo(uint32_t us) noexcept
 //	pthread_mutex_unlock(&__rx_pdo_lock);
 }
 
-void pdo_manager::export_tx_pdo(uint32_t us, uint32_t ms, uint32_t period_smp, uint32_t period_max,uint32_t period_min, const std::shared_ptr<orb_ilink::engine> &engine) noexcept
+void pdo_manager::export_tx_pdo(uint32_t us, uint32_t ms, uint32_t period_smp, uint32_t period_max,uint32_t period_min, uint32_t duty_smp, uint32_t duty_max, uint32_t duty_min,
+		const std::shared_ptr<orb_ilink::engine> &engine) noexcept
 {
 //	pthread_mutex_lock(&__rx_pdo_lock);
 //	pthread_mutex_lock(&__tx_pdo_lock);
@@ -374,7 +376,7 @@ void pdo_manager::export_tx_pdo(uint32_t us, uint32_t ms, uint32_t period_smp, u
 		if(*__tx_host_handshake_unsafe_ptr == *__tx_controller_handshake_unsafe_ptr)
 		{
 			__export_rx_pdo(rx_mask, us);
-			__export_tx_pdo(tx_mask, us, period_smp, period_max, period_min);
+			__export_tx_pdo(tx_mask, us, period_smp, period_max, period_min, duty_smp, duty_max, duty_min);
 			//__export_rx_pdo(rx_mask, counterMicros);
 			(*__tx_controller_handshake_unsafe_ptr)++;
 //			MXRL_WriteDevice(DevD, __tx_controller_handshake_offset, 1, __tx_controller_handshake_unsafe_ptr);
@@ -384,7 +386,7 @@ void pdo_manager::export_tx_pdo(uint32_t us, uint32_t ms, uint32_t period_smp, u
 	else
 	{
 		__export_rx_pdo(rx_mask, us);
-		__export_tx_pdo(tx_mask, us, period_smp, period_max, period_min);
+		__export_tx_pdo(tx_mask, us, period_smp, period_max, period_min, duty_smp, duty_max, duty_min);
 	}
 
 
@@ -868,6 +870,18 @@ void pdo_manager::__init_reserved_pdo_dict()
 
 	info = {RESERVED_PDO_KEY_T::DIAG_CONTROLLER_MIN_SCAN_PERIOD,  DEVICE_SIDE_DATA_TYPE_T::UINT,  PDO_AREA_T::TX_DIAGNOSTIC, 32};
 	__reserved_pdo_metas["Controller Scan Period MIN"] = info;
+	__reserved_pdo_metak[info.key] = info;
+
+	info = {RESERVED_PDO_KEY_T::DIAG_CONTROLLER_SMP_SCAN_DUTY,  DEVICE_SIDE_DATA_TYPE_T::UINT,  PDO_AREA_T::TX_DIAGNOSTIC, 32};
+	__reserved_pdo_metas["Controller Scan Duty SMP"] = info;
+	__reserved_pdo_metak[info.key] = info;
+
+	info = {RESERVED_PDO_KEY_T::DIAG_CONTROLLER_MAX_SCAN_DUTY,  DEVICE_SIDE_DATA_TYPE_T::UINT,  PDO_AREA_T::TX_DIAGNOSTIC, 32};
+	__reserved_pdo_metas["Controller Scan Duty MAX"] = info;
+	__reserved_pdo_metak[info.key] = info;
+
+	info = {RESERVED_PDO_KEY_T::DIAG_CONTROLLER_MIN_SCAN_DUTY,  DEVICE_SIDE_DATA_TYPE_T::UINT,  PDO_AREA_T::TX_DIAGNOSTIC, 32};
+	__reserved_pdo_metas["Controller Scan Duty MIN"] = info;
 	__reserved_pdo_metak[info.key] = info;
 }
 
@@ -1784,6 +1798,36 @@ void pdo_manager::__activate_features(ORBMENT_FUNCTION_MASK_T funcs) noexcept
 	{
 		__controller_min_io_scan_period_unsafe_ptr = nullptr;
 	}
+	iter = __reserved_pdo_ids.find(RESERVED_PDO_KEY_T::DIAG_CONTROLLER_SMP_SCAN_DUTY);
+	if(iter != __reserved_pdo_ids.end())
+	{
+		__controller_smp_io_scan_duty_unsafe_ptr = (uint32_t*)((uint8_t*)(__pdo_areas[(uint16_t)PDO_AREA_T::TX_DIAGNOSTIC].objects) + iter->second.offset_in_bit/8);
+		*__controller_smp_io_scan_duty_unsafe_ptr = 0;
+	}
+	else
+	{
+		__controller_smp_io_scan_duty_unsafe_ptr = nullptr;
+	}
+	iter = __reserved_pdo_ids.find(RESERVED_PDO_KEY_T::DIAG_CONTROLLER_MAX_SCAN_DUTY);
+	if(iter != __reserved_pdo_ids.end())
+	{
+		__controller_max_io_scan_duty_unsafe_ptr = (uint32_t*)((uint8_t*)(__pdo_areas[(uint16_t)PDO_AREA_T::TX_DIAGNOSTIC].objects) + iter->second.offset_in_bit/8);
+		*__controller_max_io_scan_duty_unsafe_ptr = 0;
+	}
+	else
+	{
+		__controller_max_io_scan_duty_unsafe_ptr = nullptr;
+	}
+	iter = __reserved_pdo_ids.find(RESERVED_PDO_KEY_T::DIAG_CONTROLLER_MIN_SCAN_DUTY);
+	if(iter != __reserved_pdo_ids.end())
+	{
+		__controller_min_io_scan_duty_unsafe_ptr = (uint32_t*)((uint8_t*)(__pdo_areas[(uint16_t)PDO_AREA_T::TX_DIAGNOSTIC].objects) + iter->second.offset_in_bit/8);
+		*__controller_min_io_scan_duty_unsafe_ptr = 0;
+	}
+	else
+	{
+		__controller_min_io_scan_duty_unsafe_ptr = nullptr;
+	}
 
 	//Features
 	__features.raw_features_dword = 0;
@@ -1803,7 +1847,8 @@ void pdo_manager::__activate_features(ORBMENT_FUNCTION_MASK_T funcs) noexcept
 	__features.activated_interlock = __tx_activated_interlock_unsafe_ptr != 0;
 	__features.diag_delimiter = __reserved_pdo_ids.find(RESERVED_PDO_KEY_T::DIAG_DELIMITER) != __reserved_pdo_ids.end();
 	__features.ctrl_delimiter = __reserved_pdo_ids.find(RESERVED_PDO_KEY_T::CTRL_DELIMITER) != __reserved_pdo_ids.end();
-	__features.sys_performance_valid = __controller_smp_io_scan_period_unsafe_ptr != 0 && __controller_max_io_scan_period_unsafe_ptr != 0 && __controller_min_io_scan_period_unsafe_ptr != 0;
+	__features.sys_performance_valid = __controller_smp_io_scan_period_unsafe_ptr != 0 && __controller_max_io_scan_period_unsafe_ptr != 0 && __controller_min_io_scan_period_unsafe_ptr != 0 &&
+			__controller_smp_io_scan_duty_unsafe_ptr != 0 && __controller_max_io_scan_duty_unsafe_ptr != 0 && __controller_min_io_scan_duty_unsafe_ptr != 0;
 
 	iter = __reserved_pdo_ids.find(RESERVED_PDO_KEY_T::DIAG_ORBMENT_FEATURES);
 	if(iter != __reserved_pdo_ids.end())
@@ -2096,7 +2141,7 @@ void pdo_manager::__export_rx_pdo(PDO_AREA_MASK_T mask, uint32_t us) noexcept
 				__rx_control_area->objects, __rx_control_area->refresh_size_in_word);
 }
 
-void pdo_manager::__export_tx_pdo(PDO_AREA_MASK_T mask, uint32_t us, uint32_t period_smp, uint32_t period_max,uint32_t period_min) noexcept
+void pdo_manager::__export_tx_pdo(PDO_AREA_MASK_T mask, uint32_t us, uint32_t period_smp, uint32_t period_max,uint32_t period_min, uint32_t duty_smp, uint32_t duty_max, uint32_t duty_min) noexcept
 {
 	if(__features.controller_heatbeat_counter)
 		(*__controller_heartbeat_counter_unsafe_ptr)++;
@@ -2105,6 +2150,9 @@ void pdo_manager::__export_tx_pdo(PDO_AREA_MASK_T mask, uint32_t us, uint32_t pe
 		*__controller_smp_io_scan_period_unsafe_ptr = period_smp;
 		*__controller_max_io_scan_period_unsafe_ptr = period_max;
 		*__controller_min_io_scan_period_unsafe_ptr = period_min;
+		*__controller_smp_io_scan_duty_unsafe_ptr = duty_smp;
+		*__controller_max_io_scan_duty_unsafe_ptr = duty_max;
+		*__controller_min_io_scan_duty_unsafe_ptr = duty_min;
 	}
 
 	if(mask.tx_bit)

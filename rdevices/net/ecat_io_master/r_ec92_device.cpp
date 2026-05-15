@@ -428,6 +428,7 @@ uint32_t r_ec92_device::sdo_download(uint32_t timeout, R_EC92_SDO_OBJECT_T* data
 			sdoControlCommand = R_EC92_SDO_DOWNLOAD_COMMAND;
 			write_buffer(R_EC92_BUF_SDO_CONTROL_COMMAND, 1, &sdoControlCommand);
 			do{
+				read_buffer(R_EC92_BUF_SDO_CONTROL_RESPONSE, 1, &sdoCompletedCommand);
 				clock_gettime(CLOCK_MONOTONIC, &counter1);
 				orb_utility::timespec_diff(&counter0, &counter1, &delta);
 				t = orb_utility::timespec_to_ms(&delta);

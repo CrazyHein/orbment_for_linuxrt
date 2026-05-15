@@ -372,7 +372,7 @@ bool r_ec92_device_helper::append_side_band_tx(const DEVICE_SIDE_BAND_T &band) n
 			}
 			break;
 		case DEVICE_SIDE_CHANNEL_T::ECAT_IO_TX_BIT_AREA:
-			if(band.up_scale == band.down_scale && band.data_type == (uint32_t)DEVICE_SIDE_DATA_TYPE_T::BIT && band.index < 2*8*R_EC92_INPUT_DATA_SIZE_IN_WORD)
+			if(band.data_type == (uint32_t)DEVICE_SIDE_DATA_TYPE_T::BIT && band.index < 2*8*R_EC92_INPUT_DATA_SIZE_IN_WORD)
 			{
 				_side_band_tx_vector.push_back(band);
 				if(_bit_area_data_merge(_side_band_tx_vector, DEVICE_SIDE_CHANNEL_T::ECAT_IO_TX_BIT_AREA, DEVICE_SIDE_CHANNEL_T::ECAT_IO_TX_RAW))
@@ -381,7 +381,7 @@ bool r_ec92_device_helper::append_side_band_tx(const DEVICE_SIDE_BAND_T &band) n
 			}
 			break;
 		case DEVICE_SIDE_CHANNEL_T::ECAT_IO_TX_RXRB_BIT_AREA:
-			if(band.up_scale == band.down_scale && band.data_type == (uint32_t)DEVICE_SIDE_DATA_TYPE_T::BIT && band.index < 2*8*R_EC92_OUTPUT_DATA_SIZE_IN_WORD)
+			if(band.data_type == (uint32_t)DEVICE_SIDE_DATA_TYPE_T::BIT && band.index < 2*8*R_EC92_OUTPUT_DATA_SIZE_IN_WORD)
 			{
 				_side_band_tx_vector.push_back(band);
 				if(_bit_area_data_merge(_side_band_tx_vector, DEVICE_SIDE_CHANNEL_T::ECAT_IO_TX_RXRB_BIT_AREA, DEVICE_SIDE_CHANNEL_T::ECAT_IO_TX_RXRB_RAW))

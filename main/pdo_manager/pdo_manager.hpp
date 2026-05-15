@@ -63,9 +63,11 @@ public:
 				const std::vector<std::shared_ptr<orb_peripheral::ip_base_device>> &remote_devices,
 				std::vector<std::shared_ptr<device_io_helper>> &helpers);
 
-	void import_rx_pdo(uint32_t us, uint32_t ms, uint32_t period_smp, uint32_t period_max,uint32_t period_min, const std::shared_ptr<orb_ilink::engine> &engine) noexcept;
+	void import_rx_pdo(uint32_t us, uint32_t ms, uint32_t period_smp, uint32_t period_max, uint32_t period_min, uint32_t duty_smp, uint32_t duty_max, uint32_t duty_min,
+			const std::shared_ptr<orb_ilink::engine> &engine) noexcept;
 	void export_rx_pdo(uint32_t us) noexcept;
-	void export_tx_pdo(uint32_t us, uint32_t ms, uint32_t period_smp, uint32_t period_max,uint32_t period_min, const std::shared_ptr<orb_ilink::engine> &engine) noexcept;
+	void export_tx_pdo(uint32_t us, uint32_t ms, uint32_t period_smp, uint32_t period_max, uint32_t period_min, uint32_t duty_smp, uint32_t duty_max, uint32_t duty_min,
+			const std::shared_ptr<orb_ilink::engine> &engine) noexcept;
 
 	void push_tx_pdo(uint32_t us) noexcept;
 	void push_rx_pdo(uint32_t us) noexcept;
@@ -113,7 +115,7 @@ private:
 	std::shared_ptr<pdo_intlk_element> __init_interlock_statement(const xml_node &node, const std::shared_ptr<pdo_intlk_expr> &root);
 	void __import_rx_pdo(PDO_AREA_MASK_T mask, uint32_t us) noexcept;
 	void __export_rx_pdo(PDO_AREA_MASK_T mask, uint32_t us) noexcept;
-	void __export_tx_pdo(PDO_AREA_MASK_T mask, uint32_t us, uint32_t period_smp, uint32_t period_max,uint32_t period_min) noexcept;
+	void __export_tx_pdo(PDO_AREA_MASK_T mask, uint32_t us, uint32_t period_smp, uint32_t period_max,uint32_t period_min, uint32_t duty_smp, uint32_t duty_max, uint32_t duty_min) noexcept;
 	void __activate_features(ORBMENT_FUNCTION_MASK_T funcs) noexcept;
 	void __init_file_hash(const char* variable_catalogue, const char* io_list);
 
@@ -183,6 +185,9 @@ private:
 	uint32_t* __controller_smp_io_scan_period_unsafe_ptr{nullptr};
 	uint32_t* __controller_max_io_scan_period_unsafe_ptr{nullptr};
 	uint32_t* __controller_min_io_scan_period_unsafe_ptr{nullptr};
+	uint32_t* __controller_smp_io_scan_duty_unsafe_ptr{nullptr};
+	uint32_t* __controller_max_io_scan_duty_unsafe_ptr{nullptr};
+	uint32_t* __controller_min_io_scan_duty_unsafe_ptr{nullptr};
 
 
 	uint32_t __rx_host_handshake_offset{};

@@ -129,7 +129,9 @@ protected:
 	virtual void _do_io_safe_state(void *param) noexcept;
 	virtual void _do_io_scan(const timespec &time);
 	virtual void _do_device_control(void *param);
-	virtual void _do_process_control(uint32_t us, uint32_t ms, uint32_t cycles, uint32_t period_smp, uint32_t period_max,uint32_t period_min);
+	virtual void _do_process_control(uint32_t us, uint32_t ms, uint32_t cycles,
+			uint32_t period_smp, uint32_t period_max,uint32_t period_min,
+			uint32_t duty_smp, uint32_t duty_max,uint32_t duty_min);
 };
 }
 
