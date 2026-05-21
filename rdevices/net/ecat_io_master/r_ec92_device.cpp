@@ -37,10 +37,10 @@ r_ec92_device::r_ec92_device(uint32_t base, uint32_t timeout): r_buf_device(base
 
 	if(info.configuration_state == R_EC92_CFG_COMPLETE)
 	{
-		if(__number_of_slave_nodes > R_EC92_SALVES_CAPACITY)
+		if(__number_of_slave_nodes > R_EC92_SLAVES_CAPACITY)
 		{
 			auto temp = fmt::format("Number of slave nodes(firmware) is {}. The slave capacity(driver) of device@0x{:08x} is {}",
-					info.number_of_slaves_registered, base, R_EC92_SALVES_CAPACITY);
+					info.number_of_slaves_registered, base, R_EC92_SLAVES_CAPACITY);
 			throw orbment_ex(error_classification_t::orbment, EC92_INVALID_PARAMETERS, temp);
 		}
 
@@ -72,10 +72,10 @@ r_ec92_device::r_ec92_device(uint32_t base, uint32_t timeout): r_buf_device(base
 
 r_ec92_device::r_ec92_device(uint32_t base, const std::vector<R_EC92_SLAVE_INDEX_INFO_T>& index): r_buf_device(base, R_EC92_DEV_BIT_SIZE, R_MODEL_T::RJ71EC92)
 {
-	if(index.size() > R_EC92_SALVES_CAPACITY)
+	if(index.size() > R_EC92_SLAVES_CAPACITY)
 	{
 		auto temp = fmt::format("Input vector size is {}. The slave capacity of device@0x{:08x} is {}",
-				index.size(), base, R_EC92_SALVES_CAPACITY);
+				index.size(), base, R_EC92_SLAVES_CAPACITY);
 		throw orbment_ex(error_classification_t::orbment, EC92_INVALID_PARAMETERS, temp);
 	}
 
@@ -109,10 +109,10 @@ bool r_ec92_device::ready_flag()
 
 uint16_t r_ec92_device::slave_idx_to_addr(uint16_t idx)
 {
-	if(idx > R_EC92_SALVES_CAPACITY)
+	if(idx > R_EC92_SLAVES_CAPACITY)
 	{
 		auto temp = fmt::format("M0x{:04x}@0x{:08x} slave capacity = {}.",
-				(uint16_t)_model_identifier, _base, R_EC92_SALVES_CAPACITY);
+				(uint16_t)_model_identifier, _base, R_EC92_SLAVES_CAPACITY);
 
 		throw orbment_ex(error_classification_t::orbment, EC92_IDX_OUT_OF_RANGE, temp);
 	}
@@ -126,7 +126,7 @@ uint16_t r_ec92_device::slave_addr_to_idx(uint16_t addr)
 		auto temp = fmt::format("M0x{:04x}@0x{:08x} does not have a slave node with address = {}.",
 				(uint16_t)_model_identifier, _base, addr);
 
-		throw orbment_ex(error_classification_t::orbment, EC92_PYH_ADDR_NOT_FOUND, temp);
+		throw orbment_ex(error_classification_t::orbment, EC92_PHY_ADDR_NOT_FOUND, temp);
 	}
 	return __slave_adr_to_idx[addr];
 }
@@ -143,7 +143,7 @@ uint16_t r_ec92_device::read_slaves_error_code(uint16_t addr)
 		auto temp = fmt::format("M0x{:04x}@0x{:08x} does not have a slave node with address = {}.",
 				(uint16_t)_model_identifier, _base, addr);
 
-		throw orbment_ex(error_classification_t::orbment, EC92_PYH_ADDR_NOT_FOUND, temp);
+		throw orbment_ex(error_classification_t::orbment, EC92_PHY_ADDR_NOT_FOUND, temp);
 	}
 	uint16_t err;
 	read_buffer(R_EC92_BUF_SLAVE_ERROR_STATUS(__slave_adr_to_idx[addr]), 1, &err);
@@ -153,8 +153,8 @@ uint16_t r_ec92_device::read_slaves_error_code(uint16_t addr)
 uint16_t r_ec92_device::read_slaves_error_code(uint16_t idx, uint16_t num, uint16_t* addr, uint16_t* error)
 {
 	int32_t c = 0;
-	if(idx + num > R_EC92_SALVES_CAPACITY)
-		c = R_EC92_SALVES_CAPACITY > idx ? R_EC92_SALVES_CAPACITY - idx: 0;
+	if(idx + num > R_EC92_SLAVES_CAPACITY)
+		c = R_EC92_SLAVES_CAPACITY > idx ? R_EC92_SLAVES_CAPACITY - idx: 0;
 	else
 		c = num;
 	if(c > 0)
@@ -175,7 +175,7 @@ void r_ec92_device::read_slave_node_pdo_info(uint16_t addr, R_EC92_SLAVE_PDO_INF
 		auto temp = fmt::format("M0x{:04x}@0x{:08x} does not have a slave node with address = {}.",
 				(uint16_t)_model_identifier, _base, addr);
 
-		throw orbment_ex(error_classification_t::orbment, EC92_PYH_ADDR_NOT_FOUND, temp);
+		throw orbment_ex(error_classification_t::orbment, EC92_PHY_ADDR_NOT_FOUND, temp);
 	}
 	if(tx != nullptr)
 		memcpy(tx, &__slave_node_tx_pdo_info[__slave_adr_to_idx[addr]], sizeof(R_EC92_SLAVE_PDO_INFO_T));
@@ -473,7 +473,7 @@ uint16_t r_ec92_device::current_master_sm()
 
 uint16_t r_ec92_device::current_slave_sm(uint16_t idx, uint16_t num, uint16_t* sm)
 {
-	uint16_t ret = idx + num <= R_EC92_SALVES_CAPACITY ? num : R_EC92_SALVES_CAPACITY - idx;
+	uint16_t ret = idx + num <= R_EC92_SLAVES_CAPACITY ? num : R_EC92_SLAVES_CAPACITY - idx;
 	if(ret > 0)
 	{
 		read_buffer(R_EC92_BUF_SLAVE_ESM_STATE(idx), ret, sm);
@@ -628,7 +628,7 @@ void r_ec92_device::restart_communication(uint32_t timeout)
 void r_ec92_device::__execute_control_command(uint32_t timeout, uint16_t command)
 {
 	uint16_t commandRequest;
-	uint16_t coommandResponse;
+	uint16_t commandResponse;
 
 	timespec counter0, counter1, delta;
 	uint32_t t = 0;
@@ -643,23 +643,23 @@ void r_ec92_device::__execute_control_command(uint32_t timeout, uint16_t command
 
 		clock_gettime(CLOCK_MONOTONIC, &counter0);
 		do{
-			read_buffer(R_EC92_BUF_CONTROL_RESPONSE, 1, &coommandResponse);
+			read_buffer(R_EC92_BUF_CONTROL_RESPONSE, 1, &commandResponse);
 			clock_gettime(CLOCK_MONOTONIC, &counter1);
 			orb_utility::timespec_diff(&counter0, &counter1, &delta);
 			t = orb_utility::timespec_to_ms(&delta);
-		}while(commandRequest != coommandResponse && t < timeout);
+		}while(commandRequest != commandResponse && t < timeout);
 
-		if(commandRequest == coommandResponse)
+		if(commandRequest == commandResponse)
 		{
 			commandRequest = command;
 			write_buffer(R_EC92_BUF_CONTROL_COMMAND, 1, &commandRequest);
 			do{
-				read_buffer(R_EC92_BUF_CONTROL_RESPONSE, 1, &coommandResponse);
+				read_buffer(R_EC92_BUF_CONTROL_RESPONSE, 1, &commandResponse);
 				clock_gettime(CLOCK_MONOTONIC, &counter1);
 				orb_utility::timespec_diff(&counter0, &counter1, &delta);
 				t = orb_utility::timespec_to_ms(&delta);
-			}while(commandRequest != coommandResponse && t < timeout);
-			if(commandRequest == coommandResponse)
+			}while(commandRequest != commandResponse && t < timeout);
+			if(commandRequest == commandResponse)
 			{
 				commandRequest = 0;
 				write_buffer(R_EC92_BUF_CONTROL_COMMAND, 1, &commandRequest);

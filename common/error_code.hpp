@@ -104,7 +104,7 @@ typedef enum class error_classification: uint16_t
 
 #define EC92_OPERATION_TIMEOUT					((int32_t)(0x00020130))
 #define EC92_INVALID_PARAMETERS					((int32_t)(0x00020131))
-#define EC92_PYH_ADDR_NOT_FOUND					((int32_t)(0x00020132))
+#define EC92_PHY_ADDR_NOT_FOUND					((int32_t)(0x00020132))
 #define EC92_IDX_OUT_OF_RANGE					((int32_t)(0x00020133))
 
 #define TC_PARAMETERS_ERROR						((int32_t)(0x00020140))

@@ -22,7 +22,7 @@ namespace orb_devices
 #define R_EC92_INPUT_DATA_SIZE_IN_WORD				(16384)
 #define R_EC92_OUTPUT_DATA_SIZE_IN_WORD				(16384)
 
-#define R_EC92_SALVES_CAPACITY						(128)
+#define R_EC92_SLAVES_CAPACITY						(128)
 #define R_EC92_EVENTS_CAPACITY						(100)
 
 #define R_EC92_SDO_DATA_SIZE_IN_WORD				(400)

@@ -38,6 +38,11 @@ public:
 	uint16_t w_block_read(orb_slmp::memory_block_t *blks, size_t num_of_blks) noexcept;
 	uint16_t w_block_write(orb_slmp::memory_block_t *blks, size_t num_of_blks) noexcept;
 
+	uint16_t d_batch_read_in_word(size_t offset, size_t size, uint16_t* buffer_ptr, uint16_t buffer_size) noexcept;
+	uint16_t d_batch_write_in_word(size_t offset, size_t size, uint16_t* buffer_ptr, uint16_t buffer_size) noexcept;
+	uint16_t d_block_read(orb_slmp::memory_block_t *blks, size_t num_of_blks) noexcept;
+	uint16_t d_block_write(orb_slmp::memory_block_t *blks, size_t num_of_blks) noexcept;
+
 	void register_async_procedure(const char* name, ASYNC_INIT proc_init, ASYNC_PROCEDURE proc_body, ASYNC_CLEAN proc_clean,
 			const async_proc_io_registry &in, const async_proc_io_registry &out,
 			uint32_t expected_sync_cycles, int32_t priority);
@@ -45,7 +50,7 @@ public:
 	static void static_c_async_regist_event(void* handle, error_classification_t cls, int32_t code, const char* source, const char* msg) noexcept;
 
 private:
-	static constexpr size_t 								__io_image_align = __STDCPP_DEFAULT_NEW_ALIGNMENT__  > 2 ?  __STDCPP_DEFAULT_NEW_ALIGNMENT__  : 2;
+	static constexpr size_t 								__io_image_align = __STDCPP_DEFAULT_NEW_ALIGNMENT__  > device_io_helper::expected_io_image_alignment ?  __STDCPP_DEFAULT_NEW_ALIGNMENT__  : device_io_helper::expected_io_image_alignment;
 	std::shared_ptr<abstract_logger>						__logger;
 	ORBMENT_FUNCTION_MASK_T									__orbment_function{};
 	CPU_CFG_T 												__cpu_configuration{};

@@ -177,8 +177,9 @@ void async_procedure::synchronizer::slave_clean()
 	}
 }
 
-void async_procedure::synchronizer::master_feed_in(uint32_t us, uint32_t ms, uint32_t cycles, uint32_t num_of_invokes, uint32_t period_smp, uint32_t period_max,uint32_t period_min)
+void async_procedure::synchronizer::master_feed_in(int32_t master, uint32_t us, uint32_t ms, uint32_t cycles, uint32_t num_of_invokes, uint32_t period_smp, uint32_t period_max,uint32_t period_min)
 {
+	this->master_loopback = master;
 	this->us = us;
 	this->ms = ms;
 	this->cycles = cycles;
@@ -205,7 +206,7 @@ void async_procedure::synchronizer::master_draw_out()
 	}
 }
 
-void async_procedure::synchronizer::slave_draw_in_feed_out()
+int32_t async_procedure::synchronizer::slave_draw_in_feed_out()
 {
 	sem_wait(&__in_guard);
 
@@ -218,6 +219,7 @@ void async_procedure::synchronizer::slave_draw_in_feed_out()
 
 	}
 	sem_post(&__out_guard);
+	return master_loopback;
 }
 
 
@@ -256,18 +258,23 @@ async_procedure::async_procedure(	const std::shared_ptr<pdo_manager> &pdos, cons
 async_procedure::~async_procedure()
 {
 //	pthread_cancel(__async_proc_handle);
-	__cancel_async_task.store(true, std::memory_order_relaxed);
+	__operate(-1);
 	pthread_join(__async_proc_handle, nullptr);
 	__clean();
 }
 
 void async_procedure::operate(uint32_t us, uint32_t ms, uint32_t cycles, uint32_t period_smp, uint32_t period_max,uint32_t period_min)
 {
+	__operate(0, us, ms, cycles, period_smp, period_max, period_min);
+}
+
+void async_procedure::__operate(int32_t master_loopback, uint32_t us, uint32_t ms, uint32_t cycles, uint32_t period_smp, uint32_t period_max,uint32_t period_min)
+{
 	if(__initial)
 	{
 		__last_sync_point = cycles;
 		__num_of_sync = 0;
-		__synchronizer.master_feed_in(us, ms, cycles, __num_of_sync, period_smp, period_max, period_min);
+		__synchronizer.master_feed_in(master_loopback, us, ms, cycles, __num_of_sync, period_smp, period_max, period_min);
 		__initial = false;
 	}
 
@@ -277,7 +284,7 @@ void async_procedure::operate(uint32_t us, uint32_t ms, uint32_t cycles, uint32_
 		__last_sync_point = cycles;
 		__num_of_sync++;
 		__synchronizer.master_draw_out();
-		__synchronizer.master_feed_in(us, ms, cycles, __num_of_sync, period_smp, period_max, period_min);
+		__synchronizer.master_feed_in(master_loopback, us, ms, cycles, __num_of_sync, period_smp, period_max, period_min);
 	}
 }
 
@@ -293,10 +300,7 @@ void* async_procedure::__async_proc_routine(void *param)
 	if(host->__synchronizer.slave_init() == false)
 		return 0;
 
-	while(host->__cancel_async_task.load(std::memory_order_relaxed) == false)
-	{
-		host->__synchronizer.slave_draw_in_feed_out();
-	}
+	while(host->__synchronizer.slave_draw_in_feed_out() == 0);
 
 	host->__synchronizer.slave_clean();
 

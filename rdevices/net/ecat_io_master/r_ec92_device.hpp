@@ -62,10 +62,10 @@ public:
 	virtual	bool ready_flag() override;
 
 private:
-	uint16_t __slave_node_addresses[R_EC92_SALVES_CAPACITY]{};
+	uint16_t __slave_node_addresses[R_EC92_SLAVES_CAPACITY]{};
 	uint16_t __number_of_slave_nodes{};
-	R_EC92_SLAVE_PDO_INFO_T __slave_node_tx_pdo_info[R_EC92_SALVES_CAPACITY]{};
-	R_EC92_SLAVE_PDO_INFO_T __slave_node_rx_pdo_info[R_EC92_SALVES_CAPACITY]{};
+	R_EC92_SLAVE_PDO_INFO_T __slave_node_tx_pdo_info[R_EC92_SLAVES_CAPACITY]{};
+	R_EC92_SLAVE_PDO_INFO_T __slave_node_rx_pdo_info[R_EC92_SLAVES_CAPACITY]{};
 	std::map<uint16_t, uint16_t> __slave_adr_to_idx;
 
 	uint16_t __tx_size_in_word{}, __rx_size_in_word{};

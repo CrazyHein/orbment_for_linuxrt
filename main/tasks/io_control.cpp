@@ -426,6 +426,7 @@ io_control::io_control(const startup_parameters &param, const char* variable_cat
 
 		__dev_d_ptr = std::make_shared<orb_slmp::d_registers>("D", __slmp_server_configuration.dev_d_size_in_word);
 		__dev_w_ptr = std::make_shared<orb_slmp::d_registers>("W", __slmp_server_configuration.dev_w_size_in_word);
+		__dev_registers[__dev_d_ptr->name()] = __dev_d_ptr;
 		__dev_registers[__dev_w_ptr->name()] = __dev_w_ptr;
 
 		__pdo_manager_ptr = std::make_shared<pdo_manager>(variable_catalogue, io_list, param.function_mask(),
@@ -707,6 +708,26 @@ uint16_t io_control::w_block_read(orb_slmp::memory_block_t *blks, size_t num_of_
 uint16_t io_control::w_block_write(orb_slmp::memory_block_t *blks, size_t num_of_blks) noexcept
 {
 	return __dev_w_ptr->block_write(blks, num_of_blks);
+}
+
+uint16_t io_control::d_batch_read_in_word(size_t offset, size_t size, uint16_t* buffer_ptr, uint16_t buffer_size) noexcept
+{
+	return __dev_d_ptr->batch_read_in_word(offset, size, buffer_ptr, buffer_size);
+}
+
+uint16_t io_control::d_batch_write_in_word(size_t offset, size_t size, uint16_t* buffer_ptr, uint16_t buffer_size) noexcept
+{
+	return __dev_d_ptr->batch_write_in_word(offset, size, buffer_ptr, buffer_size);
+}
+
+uint16_t io_control::d_block_read(orb_slmp::memory_block_t *blks, size_t num_of_blks) noexcept
+{
+	return __dev_d_ptr->block_read(blks, num_of_blks);
+}
+
+uint16_t io_control::d_block_write(orb_slmp::memory_block_t *blks, size_t num_of_blks) noexcept
+{
+	return __dev_d_ptr->block_write(blks, num_of_blks);
 }
 
 void io_control::register_async_procedure(	const char* name, ASYNC_INIT proc_init, ASYNC_PROCEDURE proc_body, ASYNC_CLEAN proc_clean,

@@ -38,6 +38,8 @@ public:
 	virtual void set_side_band_rw_lock(pthread_mutex_t* txLock, pthread_mutex_t* rxLock);
 	static uint32_t data_size_in_bit(DEVICE_SIDE_DATA_TYPE_T data_type);
 	static uint32_t data_align_in_byte(DEVICE_SIDE_DATA_TYPE_T data_type);
+
+	inline static constexpr uint32_t expected_io_image_alignment = 16;
 protected:
 	uint16_t										_device_io_index;
 	std::shared_ptr<orb_dlink::device_io>			_dlink_memory_device_io;
