@@ -24,6 +24,13 @@ namespace orb_main
 {
 class async_procedure
 {
+typedef enum class master_loopback_value: int32_t
+{
+	continue_to_run 						=  0,
+	request_to_exit							= -1,
+
+}master_loopback_value_t;
+
 struct synchronizer
 {
 //	pthread_mutex_t sync{};
@@ -38,7 +45,7 @@ struct synchronizer
 	std::exception_ptr __init_exception_ptr{};
 
 	uint32_t us{}, ms{}, cycles{}, num_of_invokes{}, period_smp{}, period_max{}, period_min{};
-	int32_t master_loopback{};
+	master_loopback_value_t master_loopback{};
 
 	async_proc_parameters in_parameters;
 	async_proc_parameters out_parameters;
@@ -58,9 +65,9 @@ struct synchronizer
 
 	bool slave_init();
 	std::exception_ptr master_wait_for_slave_to_be_ready();
-	void master_feed_in(int32_t master, uint32_t us, uint32_t ms, uint32_t cycles, uint32_t num_of_invokes, uint32_t period_smp, uint32_t period_max, uint32_t period_min);
+	void master_feed_in(master_loopback_value_t master, uint32_t us, uint32_t ms, uint32_t cycles, uint32_t num_of_invokes, uint32_t period_smp, uint32_t period_max, uint32_t period_min);
 	void master_draw_out();
-	int32_t slave_draw_in_feed_out();
+	master_loopback_value_t slave_draw_in_feed_out();
 	void slave_clean();
 };
 public:
@@ -85,7 +92,7 @@ private:
 	uint32_t __last_sync_point{};
 	uint32_t __num_of_sync{};
 
-	void __operate(int32_t master_loopback, uint32_t us = 0, uint32_t ms = 0, uint32_t cycles = 0, uint32_t period_smp = 0, uint32_t period_max = 0, uint32_t period_min = 0);
+	void __operate(bool forced_sync, master_loopback_value_t master_loopback, uint32_t us = 0, uint32_t ms = 0, uint32_t cycles = 0, uint32_t period_smp = 0, uint32_t period_max = 0, uint32_t period_min = 0);
 
 	void __clean();
 };

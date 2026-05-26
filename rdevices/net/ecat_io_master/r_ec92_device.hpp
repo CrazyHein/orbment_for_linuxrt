@@ -11,6 +11,8 @@
 #include <vector>
 #include <map>
 
+#include <tools/tools.hpp>
+
 #include "../../buf/r_buffer_device.hpp"
 
 #include "r_ec92_device_address.hpp"
@@ -59,6 +61,14 @@ public:
 	void stop_communication(uint32_t timeout);
 	void restart_communication(uint32_t timeout);
 
+	uint32_t get_polling_interval() const noexcept{
+		return orb_utility::timespec_to_ms(&__polling_interval);
+	}
+
+	void set_polling_interval(uint32_t ms) noexcept{
+		orb_utility::ms_to_timespec(ms, &__polling_interval);
+	}
+
 	virtual	bool ready_flag() override;
 
 private:
@@ -69,6 +79,8 @@ private:
 	std::map<uint16_t, uint16_t> __slave_adr_to_idx;
 
 	uint16_t __tx_size_in_word{}, __rx_size_in_word{};
+
+	inline static timespec __polling_interval{0, 5000000};
 
 	void __execute_control_command(uint32_t timeout, uint16_t command);
 };

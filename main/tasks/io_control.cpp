@@ -516,6 +516,14 @@ io_control::~io_control()
 		stop();
 	pthread_mutex_unlock(&__io_control_op_mutex);
 
+	for(auto &a :_async_procedures)
+	{
+		_async_procedures[a.first] = nullptr;
+		__logger->async_regist_event(error_classification_t::orbment, 0, "io_control destructor",
+				fmt::format("Stop and remove asynchronous procedure: {}.", a.first).c_str(), false);
+	}
+	_async_procedures.clear();
+
 	__clean();
 }
 

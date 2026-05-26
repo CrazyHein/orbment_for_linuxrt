@@ -177,7 +177,7 @@ void async_procedure::synchronizer::slave_clean()
 	}
 }
 
-void async_procedure::synchronizer::master_feed_in(int32_t master, uint32_t us, uint32_t ms, uint32_t cycles, uint32_t num_of_invokes, uint32_t period_smp, uint32_t period_max,uint32_t period_min)
+void async_procedure::synchronizer::master_feed_in(master_loopback_value_t master, uint32_t us, uint32_t ms, uint32_t cycles, uint32_t num_of_invokes, uint32_t period_smp, uint32_t period_max,uint32_t period_min)
 {
 	this->master_loopback = master;
 	this->us = us;
@@ -206,13 +206,14 @@ void async_procedure::synchronizer::master_draw_out()
 	}
 }
 
-int32_t async_procedure::synchronizer::slave_draw_in_feed_out()
+async_procedure::master_loopback_value_t async_procedure::synchronizer::slave_draw_in_feed_out()
 {
 	sem_wait(&__in_guard);
 
 	try
 	{
-		__proc_body(us, ms, cycles, num_of_invokes, period_smp, period_max, period_min, in_parameters, out_parameters);
+		if(master_loopback == master_loopback_value_t::continue_to_run)
+			__proc_body(us, ms, cycles, num_of_invokes, period_smp, period_max, period_min, in_parameters, out_parameters);
 	}
 	catch(...)
 	{
@@ -258,17 +259,17 @@ async_procedure::async_procedure(	const std::shared_ptr<pdo_manager> &pdos, cons
 async_procedure::~async_procedure()
 {
 //	pthread_cancel(__async_proc_handle);
-	__operate(-1);
+	__operate(true, master_loopback_value_t::request_to_exit);
 	pthread_join(__async_proc_handle, nullptr);
 	__clean();
 }
 
 void async_procedure::operate(uint32_t us, uint32_t ms, uint32_t cycles, uint32_t period_smp, uint32_t period_max,uint32_t period_min)
 {
-	__operate(0, us, ms, cycles, period_smp, period_max, period_min);
+	__operate(false, master_loopback_value_t::continue_to_run, us, ms, cycles, period_smp, period_max, period_min);
 }
 
-void async_procedure::__operate(int32_t master_loopback, uint32_t us, uint32_t ms, uint32_t cycles, uint32_t period_smp, uint32_t period_max,uint32_t period_min)
+void async_procedure::__operate(bool forced_sync, master_loopback_value_t master_loopback, uint32_t us, uint32_t ms, uint32_t cycles, uint32_t period_smp, uint32_t period_max,uint32_t period_min)
 {
 	if(__initial)
 	{
@@ -279,7 +280,7 @@ void async_procedure::__operate(int32_t master_loopback, uint32_t us, uint32_t m
 	}
 
 	auto delta = cycles - __last_sync_point;
-	if(delta == __expected_sync_cycles)
+	if(delta == __expected_sync_cycles || forced_sync)
 	{
 		__last_sync_point = cycles;
 		__num_of_sync++;
@@ -300,7 +301,7 @@ void* async_procedure::__async_proc_routine(void *param)
 	if(host->__synchronizer.slave_init() == false)
 		return 0;
 
-	while(host->__synchronizer.slave_draw_in_feed_out() == 0);
+	while(host->__synchronizer.slave_draw_in_feed_out() == master_loopback_value_t::continue_to_run);
 
 	host->__synchronizer.slave_clean();
 

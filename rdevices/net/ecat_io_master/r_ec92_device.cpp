@@ -220,14 +220,18 @@ uint16_t r_ec92_device::read_slave_pdo(uint32_t timeout, uint16_t offset, uint16
 	if(readSize > 0)
 	{
 		clock_gettime(CLOCK_MONOTONIC, &counter0);
-		do
+		while(true)
 		{
 			read_buffer(R_EC92_BUF_INPUT_DATA_READ_REQUEST, 1,  &inputDataReadRequest);
 			read_buffer(R_EC92_BUF_INPUT_DATA_READ_RESPONSE, 1, &inputDataReadResponse);
 			clock_gettime(CLOCK_MONOTONIC, &counter1);
 			orb_utility::timespec_diff(&counter0, &counter1, &delta);
 			t = orb_utility::timespec_to_ms(&delta);
-		}while(inputDataReadRequest == inputDataReadResponse && t < timeout);
+			if(inputDataReadRequest == inputDataReadResponse && t < timeout)
+				nanosleep(&__polling_interval, nullptr);
+			else
+				break;
+		}
 
 		if(inputDataReadRequest != inputDataReadResponse)
 		{
@@ -278,13 +282,18 @@ uint16_t r_ec92_device::write_slave_pdo(uint32_t timeout, uint16_t offset, uint1
 	if(writeSize > 0)
 	{
 		clock_gettime(CLOCK_MONOTONIC, &counter0);
-		do{
+		while(true)
+		{
 			read_buffer(R_EC92_BUF_OUTPUT_DATA_READ_RESPONSE, 1, &outputDataReadResponse);
 			read_buffer(R_EC92_BUF_OUTPUT_DATA_READ_REQUEST, 1, &outputDataReadRequest);
 			clock_gettime(CLOCK_MONOTONIC, &counter1);
 			orb_utility::timespec_diff(&counter0, &counter1, &delta);
 			t = orb_utility::timespec_to_ms(&delta);
-		}while(outputDataReadResponse != outputDataReadRequest && t < timeout);
+			if(outputDataReadResponse != outputDataReadRequest && t < timeout)
+				nanosleep(&__polling_interval, nullptr);
+			else
+				break;
+		}
 
 		if(outputDataReadResponse == outputDataReadRequest)
 		{
@@ -345,12 +354,17 @@ uint32_t r_ec92_device::sdo_upload(uint32_t timeout, R_EC92_SDO_OBJECT_T* data)
 		write_buffer(R_EC92_BUF_SDO_CONTROL_COMMAND, 1, &sdoControlCommand);
 
 		clock_gettime(CLOCK_MONOTONIC, &counter0);
-		do{
+		while(true)
+		{
 			read_buffer(R_EC92_BUF_SDO_CONTROL_RESPONSE, 1, &sdoCompletedCommand);
 			clock_gettime(CLOCK_MONOTONIC, &counter1);
 			orb_utility::timespec_diff(&counter0, &counter1, &delta);
 			t = orb_utility::timespec_to_ms(&delta);
-		}while(sdoControlCommand != sdoCompletedCommand && t < timeout);
+			if(sdoControlCommand != sdoCompletedCommand && t < timeout)
+				nanosleep(&__polling_interval, nullptr);
+			else
+				break;
+		}
 
 		if(sdoControlCommand == sdoCompletedCommand)
 		{
@@ -359,6 +373,7 @@ uint32_t r_ec92_device::sdo_upload(uint32_t timeout, R_EC92_SDO_OBJECT_T* data)
 			write_buffer(R_EC92_BUF_SDO_CONTROL_COMMAND, 1, &sdoControlCommand);
 
 			do{
+				nanosleep(&__polling_interval, nullptr);
 				read_buffer(R_EC92_BUF_SDO_CONTROL_RESPONSE, 1, &sdoCompletedCommand);
 				clock_gettime(CLOCK_MONOTONIC, &counter1);
 				orb_utility::timespec_diff(&counter0, &counter1, &delta);
@@ -415,12 +430,17 @@ uint32_t r_ec92_device::sdo_download(uint32_t timeout, R_EC92_SDO_OBJECT_T* data
 		write_buffer(R_EC92_BUF_SDO_CONTROL_COMMAND, 1, &sdoControlCommand);
 
 		clock_gettime(CLOCK_MONOTONIC, &counter0);
-		do{
+		while(true)
+		{
 			read_buffer(R_EC92_BUF_SDO_CONTROL_RESPONSE, 1, &sdoCompletedCommand);
 			clock_gettime(CLOCK_MONOTONIC, &counter1);
 			orb_utility::timespec_diff(&counter0, &counter1, &delta);
 			t = orb_utility::timespec_to_ms(&delta);
-		}while(sdoControlCommand != sdoCompletedCommand && t < timeout);
+			if(sdoControlCommand != sdoCompletedCommand && t < timeout)
+				nanosleep(&__polling_interval, nullptr);
+			else
+				break;
+		}
 
 		if(sdoControlCommand == sdoCompletedCommand)
 		{
@@ -428,6 +448,7 @@ uint32_t r_ec92_device::sdo_download(uint32_t timeout, R_EC92_SDO_OBJECT_T* data
 			sdoControlCommand = R_EC92_SDO_DOWNLOAD_COMMAND;
 			write_buffer(R_EC92_BUF_SDO_CONTROL_COMMAND, 1, &sdoControlCommand);
 			do{
+				nanosleep(&__polling_interval, nullptr);
 				read_buffer(R_EC92_BUF_SDO_CONTROL_RESPONSE, 1, &sdoCompletedCommand);
 				clock_gettime(CLOCK_MONOTONIC, &counter1);
 				orb_utility::timespec_diff(&counter0, &counter1, &delta);
