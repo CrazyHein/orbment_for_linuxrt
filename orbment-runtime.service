@@ -1,0 +1,13 @@
+[Unit]
+Description=orbment-runtime
+DefaultDependencies=no
+After=clock-set.service
+Requires=clock-set.service
+
+[Service]
+Type=simple
+ExecStart=/home/mxr/orbment_test
+User=root
+
+[Install]
+WantedBy=multi-user.target

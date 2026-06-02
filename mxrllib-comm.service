@@ -1,0 +1,14 @@
+[Unit]
+Description=MXRL Library Service
+After=multi-user.target
+Wants=multi-user.target
+Before=clock-set.service
+
+[Service]
+ExecStart=/usr/local/bin/mxrllib-comm
+CPUSchedulingPolicy=fifo
+CPUSchedulingPriority=40
+
+[Install]
+WantedBy=multi-user.target
+

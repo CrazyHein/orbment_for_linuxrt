@@ -888,8 +888,8 @@ void engine::__reset(uint32_t step_idx, uint32_t ms, uint32_t* current_ms, bool 
 		for(auto iter = __scrolls.begin(); iter != __scrolls.end(); ++iter)
 			iter->second->reset_all_events();
 		__exception_response.reset_all_events();
-		if(__steps[__ctx.current_step_id])
-			__steps[__ctx.current_step_id]->reset_all_events();
+		if(__steps[step_idx])
+			__steps[step_idx]->reset_all_events();
 	}
 
 	__ctx.current_step_id = step_idx;

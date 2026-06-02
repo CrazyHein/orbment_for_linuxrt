@@ -1,0 +1,13 @@
+[Unit]
+Description=Linux Time Setting
+After=multi-user.target
+Wants=multi-user.target
+
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/clock-set 1
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
