@@ -11,6 +11,7 @@
 #include <time.h>
 #include <stdint.h>
 #include <pthread.h>
+#include <poll.h>
 
 namespace orb_utility
 {
@@ -29,6 +30,8 @@ void default_cpu_set(cpu_set_t &set);
 int __pthread_create__(pthread_t *__restrict __newthread,
 			   const pthread_attr_t *__restrict __attr,
 			   void *(*__start_routine) (void *), void *__restrict __arg);
+
+int ppoll_remaining(struct pollfd *fds, nfds_t nfds, struct timespec *timeout, const __sigset_t *sigmask = nullptr);
 }
 
 

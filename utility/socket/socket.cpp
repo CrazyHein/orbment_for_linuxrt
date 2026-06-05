@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include <spdlog/fmt/fmt.h>
+#include <tools/tools.hpp>
 
 #include "../../common/error_code.hpp"
 #include "../../common/exception.hpp"
@@ -156,7 +157,7 @@ void socket_accept(int32_t handle, IPv4_STRING ip, uint16_t* port, int32_t* new_
 	}
 }
 
-void socket_recv(int32_t handle, uint8_t* buffer, int32_t size, int32_t timeout)
+void socket_recv(int32_t handle, uint8_t* buffer, int32_t size, timespec *timeout)
 {
 	struct pollfd fds[1];
 	fds[0].fd = handle;
@@ -166,7 +167,7 @@ void socket_recv(int32_t handle, uint8_t* buffer, int32_t size, int32_t timeout)
 	int32_t readsize = 0;
 	while(readsize < size)
 	{
-		auto ret = poll(fds, nfds, timeout);
+		auto ret = ppoll_remaining(fds, nfds, timeout);
 		if(ret > 0)
 		{
 			int32_t readonce = recv(handle, buffer + readsize, size - readsize, 0);
@@ -182,7 +183,7 @@ void socket_recv(int32_t handle, uint8_t* buffer, int32_t size, int32_t timeout)
 	}
 }
 
-void socket_send(int32_t handle, const uint8_t* buffer, int32_t size, int32_t timeout)
+void socket_send(int32_t handle, const uint8_t* buffer, int32_t size, timespec *timeout)
 {
 	struct pollfd fds[1];
 	fds[0].fd = handle;
@@ -192,7 +193,7 @@ void socket_send(int32_t handle, const uint8_t* buffer, int32_t size, int32_t ti
 	int32_t writesize = 0;
 	while(writesize < size)
 	{
-		auto ret = poll(fds, nfds, timeout);
+		auto ret = ppoll_remaining(fds, nfds, timeout);
 		if(ret > 0)
 		{
 			int32_t writeonce = send(handle, buffer + writesize, size - writesize, MSG_NOSIGNAL);
@@ -208,7 +209,7 @@ void socket_send(int32_t handle, const uint8_t* buffer, int32_t size, int32_t ti
 	}
 }
 
-void socket_send_in_segments(int32_t handle, const uint8_t* buffer, int32_t size, int32_t timeout, int32_t segment)
+void socket_send_in_segments(int32_t handle, const uint8_t* buffer, int32_t size, timespec *timeout, int32_t segment)
 {
 	int32_t writesize = 0;
 	while(writesize < size)

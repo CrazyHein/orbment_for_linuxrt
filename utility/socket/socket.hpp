@@ -41,11 +41,11 @@ void socket_connect(int32_t handle, const IPv4_STRING ip, uint16_t port);
 
 void socket_accept(int32_t handle, IPv4_STRING ip, uint16_t* port, int32_t* new_handle);
 
-void socket_recv(int32_t handle, uint8_t* buffer, int32_t size, int32_t timeout);
+void socket_recv(int32_t handle, uint8_t* buffer, int32_t size, timespec *timeout);
 
-void socket_send(int32_t handle, const uint8_t* buffer, int32_t size, int32_t timeout);
+void socket_send(int32_t handle, const uint8_t* buffer, int32_t size, timespec *timeout);
 
-void socket_send_in_segments(int32_t handle, const uint8_t* buffer, int32_t size, int32_t timeout, int32_t segment = 1460);
+void socket_send_in_segments(int32_t handle, const uint8_t* buffer, int32_t size, timespec *timeout, int32_t segment = 1460);
 
 void socket_clr(int32_t handle, int32_t timeout) noexcept;
 }

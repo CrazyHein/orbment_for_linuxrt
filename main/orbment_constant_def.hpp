@@ -36,8 +36,8 @@ namespace orb_main
 
 #define ORBMENT_NAME							("orbment for linuxrt")
 #define ORBMENT_MAIN_VERSION					(1)
-#define ORBMENT_SUB_VERSION						(3)
-#define ORBMENT_BUILD_DATE						(0x20260522)
+#define ORBMENT_SUB_VERSION						(4)
+#define ORBMENT_BUILD_DATE						(0x20260606)
 }
 
 

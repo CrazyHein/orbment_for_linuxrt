@@ -151,6 +151,9 @@ void* cip_assembly_io::__sync_routine(void *host)
 	diag.interval_max = pHost->__info.interval;
 	diag.interval_min = pHost->__info.interval;
 
+	timespec op_timeout{};
+	orb_utility::ms_to_timespec(pHost->__info.timeout, &op_timeout);
+
 	siginfo_t si;
 	sigwaitinfo(&pHost->__sync_set, &si);
 
@@ -196,7 +199,7 @@ void* cip_assembly_io::__sync_routine(void *host)
 				lastLoopEnter = loopEnter;
 
 				expectLength = pHost->__info.input_size_in_byte;
-				diag.status_code = pHost->__protocol.get_assembly_input(pHost->__input_data_backend_ptr, &expectLength, pHost->__info.timeout);
+				diag.status_code = pHost->__protocol.get_assembly_input(pHost->__input_data_backend_ptr, &expectLength, op_timeout);
 				diag.actual_input_size_in_byte = expectLength;
 				if(diag.status_code != 0)
 					diag.connection_status = CIP_ASSEMBLY_IO_UNIT_CONNECTION_T::CONNECTED_WITH_EXCEPTION;

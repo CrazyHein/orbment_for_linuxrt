@@ -21,8 +21,8 @@ public:
 	virtual ~master();
 
 	void set_socket(int32_t dev);
-	uint8_t get_attribute_single(uint16_t class_id, uint16_t instance_id, bool attribute, uint16_t attribute_id, uint8_t* data, uint16_t* length, int32_t timeout);
-	uint8_t get_assembly_input(uint8_t* data, uint16_t* length, int32_t timeout);
+	uint8_t get_attribute_single(uint16_t class_id, uint16_t instance_id, bool attribute, uint16_t attribute_id, uint8_t* data, uint16_t* length, const timespec &timeout);
+	uint8_t get_assembly_input(uint8_t* data, uint16_t* length, const timespec &timeout);
 private:
 	int32_t __dev;
 	pthread_mutex_t __mutex;
@@ -34,7 +34,7 @@ private:
 	RESPONSE_T __response{};
 
 	uint8_t __execute_service_code(uint8_t service_code, uint16_t class_id, uint16_t instance_id, bool attribute, uint16_t attribute_id, uint8_t* wdata, uint16_t wlength,
-			uint8_t *size_of_additional, uint8_t *rdata, uint16_t *rlength, int32_t timeout);
+			uint8_t *size_of_additional, uint8_t *rdata, uint16_t *rlength, const timespec &timeout);
 };
 }
 

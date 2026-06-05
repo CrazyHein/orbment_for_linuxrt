@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include <socket/socket.hpp>
+#include <tools/tools.hpp>
 #include "daq_protocol.hpp"
 
 using namespace orb_utility;
@@ -20,6 +21,8 @@ daq_protocol::daq_protocol(int32_t tcp, const std::shared_ptr<daq_data_queue>  &
 		__datagram_cmd{}, __datagram_ack{}
 {
 	memcpy(__datagram_ack.header.protocol_identifier, __PROTOCOL_ID, sizeof(__PROTOCOL_ID));
+	orb_utility::ms_to_timespec(rtimeout, &__recv_timeout_s);
+	orb_utility::ms_to_timespec(wtimeout, &__send_timeout_s);
 }
 
 daq_protocol::~daq_protocol(){}
@@ -91,21 +94,21 @@ void daq_protocol::on_sync_data()
 
 void daq_protocol::__recv_cmd_datagram()
 {
-	int32_t r = __recv_timeout;
-	socket_recv(__tcp, (uint8_t*)&__datagram_cmd, sizeof(DAQ_DATAGRAM_HEADER_T), r);
+	auto r = __recv_timeout_s;
+	socket_recv(__tcp, (uint8_t*)&__datagram_cmd, sizeof(DAQ_DATAGRAM_HEADER_T), &r);
 
 	if(strncmp(__datagram_cmd.header.protocol_identifier, __PROTOCOL_ID, sizeof(__PROTOCOL_ID)) != 0 || __datagram_cmd.header.func.cmd != 1)
 		throw orbment_ex(error_classification_t::orbment, DAQ_RECV_INVALID_DATAGRAM, "n/a");
 	if(__datagram_cmd.header.datagram_bytes > sizeof(DAQ_DATAGRAM_CMD_T) - sizeof(DAQ_DATAGRAM_HEADER_T))
 		throw orbment_ex(error_classification_t::orbment, DAQ_RECV_INVALID_DATAGRAM, "n/a");
-	socket_recv(__tcp, (uint8_t*)&__datagram_cmd.cmd, __datagram_cmd.header.datagram_bytes, r);
+	socket_recv(__tcp, (uint8_t*)&__datagram_cmd.cmd, __datagram_cmd.header.datagram_bytes, &r);
 }
 
 void daq_protocol::__on_poll(uint16_t trans, bool tx, bool rx, uint32_t expect)
 {
 	uint16_t *ptr0 = 0,*ptr1 = 0;
 	uint32_t f0 = 0, f1 = 0, rf = 0, cf = 0;
-	int32_t w = __send_timeout;
+	auto w = __send_timeout_s;
 	if(tx)
 	{
 		__datagram_ack.header.transaction = trans;
@@ -123,11 +126,11 @@ void daq_protocol::__on_poll(uint16_t trans, bool tx, bool rx, uint32_t expect)
 
 		__datagram_ack.header.datagram_bytes = sizeof(DAQ_DATAGRAM_POLL_RSP_T) + __datagram_ack.ack.poll_ack.received_frame_count * __mem->tx_frame_size_in_word() * sizeof(uint16_t);
 
-		socket_send(__tcp, (uint8_t*)&__datagram_ack, sizeof(DAQ_DATAGRAM_HEADER_T) + sizeof(DAQ_DATAGRAM_POLL_RSP_T), w);
+		socket_send(__tcp, (uint8_t*)&__datagram_ack, sizeof(DAQ_DATAGRAM_HEADER_T) + sizeof(DAQ_DATAGRAM_POLL_RSP_T), &w);
 		if(f0 != 0)
-			socket_send_in_segments(__tcp, (uint8_t*)ptr0, f0 * __mem->tx_frame_size_in_word() * sizeof(uint16_t), w);
+			socket_send_in_segments(__tcp, (uint8_t*)ptr0, f0 * __mem->tx_frame_size_in_word() * sizeof(uint16_t), &w);
 		if(f1 != 0)
-			socket_send_in_segments(__tcp, (uint8_t*)ptr1, f1 * __mem->tx_frame_size_in_word() * sizeof(uint16_t), w);
+			socket_send_in_segments(__tcp, (uint8_t*)ptr1, f1 * __mem->tx_frame_size_in_word() * sizeof(uint16_t), &w);
 
 		__mem->discard_tx_data(__datagram_ack.ack.poll_ack.received_frame_count);
 	}
@@ -148,11 +151,11 @@ void daq_protocol::__on_poll(uint16_t trans, bool tx, bool rx, uint32_t expect)
 
 		__datagram_ack.header.datagram_bytes = sizeof(DAQ_DATAGRAM_POLL_RSP_T) + __datagram_ack.ack.poll_ack.received_frame_count * __mem->rx_frame_size_in_word() * sizeof(uint16_t);
 
-		socket_send(__tcp, (uint8_t*)&__datagram_ack, sizeof(DAQ_DATAGRAM_HEADER_T) + sizeof(DAQ_DATAGRAM_POLL_RSP_T), w);
+		socket_send(__tcp, (uint8_t*)&__datagram_ack, sizeof(DAQ_DATAGRAM_HEADER_T) + sizeof(DAQ_DATAGRAM_POLL_RSP_T), &w);
 		if(f0 != 0)
-			socket_send_in_segments(__tcp, (uint8_t*)ptr0, f0 * __mem->rx_frame_size_in_word() * sizeof(uint16_t), w);
+			socket_send_in_segments(__tcp, (uint8_t*)ptr0, f0 * __mem->rx_frame_size_in_word() * sizeof(uint16_t), &w);
 		if(f1 != 0)
-			socket_send_in_segments(__tcp, (uint8_t*)ptr1, f1 * __mem->rx_frame_size_in_word() * sizeof(uint16_t), w);
+			socket_send_in_segments(__tcp, (uint8_t*)ptr1, f1 * __mem->rx_frame_size_in_word() * sizeof(uint16_t), &w);
 
 		__mem->discard_rx_data(__datagram_ack.ack.poll_ack.received_frame_count);
 	}
@@ -160,7 +163,7 @@ void daq_protocol::__on_poll(uint16_t trans, bool tx, bool rx, uint32_t expect)
 
 void daq_protocol::__on_discard(uint16_t trans, bool tx, bool rx)
 {
-	int32_t w = __send_timeout;
+	auto w = __send_timeout_s;
 	if(tx)
 	{
 		__mem->discard_tx_data();
@@ -169,7 +172,7 @@ void daq_protocol::__on_discard(uint16_t trans, bool tx, bool rx)
 		__datagram_ack.header.func.discard_tx = 1;
 		__datagram_ack.header.func.ack = 1;
 		__datagram_ack.header.datagram_bytes = 0;
-		socket_send(__tcp, (uint8_t*)&__datagram_ack, sizeof(DAQ_DATAGRAM_HEADER_T), w);
+		socket_send(__tcp, (uint8_t*)&__datagram_ack, sizeof(DAQ_DATAGRAM_HEADER_T), &w);
 	}
 	else if(rx)
 	{
@@ -179,13 +182,13 @@ void daq_protocol::__on_discard(uint16_t trans, bool tx, bool rx)
 		__datagram_ack.header.func.discard_rx = 1;
 		__datagram_ack.header.func.ack = 1;
 		__datagram_ack.header.datagram_bytes = 0;
-		socket_send(__tcp, (uint8_t*)&__datagram_ack, sizeof(DAQ_DATAGRAM_HEADER_T), w);
+		socket_send(__tcp, (uint8_t*)&__datagram_ack, sizeof(DAQ_DATAGRAM_HEADER_T), &w);
 	}
 }
 
 void daq_protocol::__on_inquire(uint16_t trans)
 {
-	int32_t w = __send_timeout;
+	auto w = __send_timeout_s;
 
 	__datagram_ack.header.transaction = trans;
 	__datagram_ack.header.func.raw_value = 0;
@@ -203,12 +206,12 @@ void daq_protocol::__on_inquire(uint16_t trans)
 	__datagram_ack.ack.inquire_ack.rx_bit_size_in_word = __mem->rx_bit_size_in_word();
 	__datagram_ack.ack.inquire_ack.rx_blk_size_in_word = __mem->rx_blk_size_in_word();
 
-	socket_send(__tcp, (uint8_t*)&__datagram_ack, sizeof(DAQ_DATAGRAM_HEADER_T) + sizeof(DAQ_DATAGRAM_INQUIRE_RSP_T), w);
+	socket_send(__tcp, (uint8_t*)&__datagram_ack, sizeof(DAQ_DATAGRAM_HEADER_T) + sizeof(DAQ_DATAGRAM_INQUIRE_RSP_T), &w);
 }
 
 void daq_protocol::__on_reset(uint16_t trans, int32_t bias)
 {
-	int32_t w = __send_timeout;
+	auto w = __send_timeout_s;
 	__mem->reset(bias);
 	__datagram_ack.header.transaction = trans;
 	__datagram_ack.header.func.raw_value = 0;
@@ -216,12 +219,12 @@ void daq_protocol::__on_reset(uint16_t trans, int32_t bias)
 	__datagram_ack.header.func.discard_rx = 1;
 	__datagram_ack.header.func.ack = 1;
 	__datagram_ack.header.datagram_bytes = 0;
-	socket_send(__tcp, (uint8_t*)&__datagram_ack, sizeof(DAQ_DATAGRAM_HEADER_T), w);
+	socket_send(__tcp, (uint8_t*)&__datagram_ack, sizeof(DAQ_DATAGRAM_HEADER_T), &w);
 }
 
 void daq_protocol::__on_inquire_ex(uint16_t trans)
 {
-	int32_t w = __send_timeout;
+	auto w = __send_timeout_s;
 
 	__datagram_ack.header.transaction = trans;
 	__datagram_ack.header.func.raw_value = 0;
@@ -242,7 +245,7 @@ void daq_protocol::__on_inquire_ex(uint16_t trans)
 	__datagram_ack.ack.inquire_ex_ack.var_md5 = __variable_catalogue_file_md5_hash;
 	__datagram_ack.ack.inquire_ex_ack.io_md5 = __io_list_file_md5_hash;
 
-	socket_send(__tcp, (uint8_t*)&__datagram_ack, sizeof(DAQ_DATAGRAM_HEADER_T) + sizeof(DAQ_DATAGRAM_INQUIRE_EX_RSP_T), w);
+	socket_send(__tcp, (uint8_t*)&__datagram_ack, sizeof(DAQ_DATAGRAM_HEADER_T) + sizeof(DAQ_DATAGRAM_INQUIRE_EX_RSP_T), &w);
 }
 
 }

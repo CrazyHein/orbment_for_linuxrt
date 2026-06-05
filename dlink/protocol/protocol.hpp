@@ -26,10 +26,10 @@ class protocol : public data_packager
 {
 public:
 	virtual ~protocol();
-	void host_write_data_to_remote(MEMORY_SEGMENT_T segment,int32_t start, int32_t length, const uint8_t *data, int32_t timeout);
-	void host_read_data_fr_remote(MEMORY_SEGMENT_T segment,int32_t start, int32_t length, uint8_t *data, int32_t timeout);
+	void host_write_data_to_remote(MEMORY_SEGMENT_T segment,int32_t start, int32_t length, const uint8_t *data, const timespec &timeout);
+	void host_read_data_fr_remote(MEMORY_SEGMENT_T segment,int32_t start, int32_t length, uint8_t *data, const timespec &timeout);
 
-	void remote_dispatch_host_request(int32_t rtimeout, int32_t stimeout);
+	void remote_dispatch_host_request(const timespec &rtimeout, const timespec &stimeout);
 
 	virtual std::tuple<uint16_t, uint8_t*> query_remote_data_ptr(PROTOCOL_FUNC_CODE_T func, MEMORY_SEGMENT_T segment, int32_t start, int32_t length) noexcept = 0;
 	virtual int32_t sync_remote_data(PROTOCOL_FUNC_CODE_T func, MEMORY_SEGMENT_T segment, int32_t start, int32_t length, uint8_t *data_ptr) noexcept = 0;

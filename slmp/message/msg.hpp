@@ -25,7 +25,7 @@ public:
 	message(void* host, int32_t handle, const std::shared_ptr<d_registers> &d, const std::shared_ptr<d_registers> &w, size_t recv_size = 4096, size_t send_size = 4096);
 	virtual ~message();
 
-	void on_command(int32_t rtimeout, int32_t stimeout);
+	void on_command(const timespec &rtimeout, const timespec &stimeout);
 
 	void set_socket(int32_t handle) noexcept{
 		_socket_handle = handle;
@@ -48,10 +48,10 @@ private:
 	uint16_t __module_io{};
 	uint8_t __multidrop_station{};
 
-	std::tuple<uint8_t*, uint16_t> __recv_request_frame(int32_t timeout);
-	uint16_t __send_response_frame(uint16_t end, uint16_t size, int32_t timeout);
-	std::tuple<uint8_t*, uint16_t> __recv_3e_binary_request_frame(int32_t timeout);
-	uint16_t __send_3e_binary_response_frame(uint16_t end, uint16_t size, int32_t timeout);
+	std::tuple<uint8_t*, uint16_t> __recv_request_frame(timespec *timeout);
+	uint16_t __send_response_frame(uint16_t end, uint16_t size, timespec *timeout);
+	std::tuple<uint8_t*, uint16_t> __recv_3e_binary_request_frame(timespec *timeout);
+	uint16_t __send_3e_binary_response_frame(uint16_t end, uint16_t size, timespec *timeout);
 
 };
 

@@ -89,4 +89,39 @@ int __pthread_create__(pthread_t *__restrict __newthread,
 	return pthread_create(__newthread, __attr, __start_routine, __arg);
 #endif
 }
+
+int ppoll_remaining(struct pollfd *fds, nfds_t nfds, struct timespec *timeout, const __sigset_t *sigmask)
+{
+	if (timeout == nullptr)
+		return ppoll(fds, nfds, NULL, sigmask);
+
+	struct timespec deadline;
+	clock_gettime(CLOCK_MONOTONIC, &deadline);
+	deadline.tv_sec += timeout->tv_sec;
+	deadline.tv_nsec += timeout->tv_nsec;
+	if (deadline.tv_nsec >= 1000000000)
+	{
+		deadline.tv_sec++;
+		deadline.tv_nsec -= 1000000000;
+	}
+
+	int ret = ppoll(fds, nfds, timeout, sigmask);
+
+	struct timespec now;
+	clock_gettime(CLOCK_MONOTONIC, &now);
+
+	timeout->tv_sec = deadline.tv_sec - now.tv_sec;
+	timeout->tv_nsec = deadline.tv_nsec - now.tv_nsec;
+	if (timeout->tv_nsec < 0)
+	{
+		timeout->tv_sec--;
+		timeout->tv_nsec += 1000000000;
+	}
+	if (timeout->tv_sec < 0) {
+		timeout->tv_sec = 0;
+		timeout->tv_nsec = 0;
+	}
+
+	return ret;
+}
 }

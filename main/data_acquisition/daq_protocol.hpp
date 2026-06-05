@@ -30,6 +30,7 @@ private:
 	uint16_t __transaction;
 
 	int32_t __recv_timeout, __send_timeout;
+	timespec __recv_timeout_s, __send_timeout_s;
 
 	void __recv_cmd_datagram();
 	void __on_poll(uint16_t trans, bool tx, bool rx, uint32_t expect);

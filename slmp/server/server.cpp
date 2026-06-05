@@ -69,6 +69,8 @@ void server::start_server(uint16_t port, int32_t rtimeout, int32_t stimeout, int
 	__port = port;
 	__rtimeout = rtimeout;
 	__stimeout = stimeout;
+	orb_utility::ms_to_timespec(rtimeout, &__rtimeout_s);
+	orb_utility::ms_to_timespec(stimeout, &__stimeout_s);
 	__backlog = listen_backlog;
 	__listen_priority = listen_priority;
 	__worker_priority = worker_priority;
@@ -281,7 +283,7 @@ void* server::__worker_routine(void *param)
 	{
 		try
 		{
-			msg->on_command(host->__rtimeout, host->__stimeout);
+			msg->on_command(host->__rtimeout_s, host->__stimeout_s);
 			sched_yield();
 		}
 		catch(...)

@@ -5,6 +5,9 @@
  *      Author: r2h
  */
 #include <pthread.h>
+
+#include <tools/tools.hpp>
+
 #include "data_packager.hpp"
 
 #include "../../utility/socket/socket.hpp"
@@ -37,7 +40,7 @@ data_packager::~data_packager()
 		pthread_mutex_destroy(&__mutex);
 }
 
-void data_packager::data_recv(uint8_t *buffer, int32_t buffer_size, int32_t* recv_size, int32_t timeout)
+void data_packager::data_recv(uint8_t *buffer, int32_t buffer_size, int32_t* recv_size, timespec *timeout)
 {
 //	DATA_PACKAGE_T package;
 	*recv_size = 0;
@@ -94,7 +97,7 @@ void data_packager::data_recv(uint8_t *buffer, int32_t buffer_size, int32_t* rec
 	}
 }
 
-void data_packager::data_send(const uint8_t *buffer, int32_t buffer_size, int32_t* send_size, int32_t timeout)
+void data_packager::data_send(const uint8_t *buffer, int32_t buffer_size, int32_t* send_size, timespec *timeout)
 {
 	if(buffer_size/__package_data_length  + (buffer_size%__package_data_length != 0) > ILINK_MAX_PACKAGE_QUANTITY)
 		throw orbment_ex(error_classification_t::orbment, ILINK_TOO_MANY_PACKAGES, "send");
@@ -122,7 +125,7 @@ void data_packager::data_send(const uint8_t *buffer, int32_t buffer_size, int32_
 	}
 }
 
-void data_packager::__recv_package(DATA_PACKAGE_HEAD_T *header, uint8_t *buffer,int32_t buffer_size, int32_t* recv_size, int32_t timeout)
+void data_packager::__recv_package(DATA_PACKAGE_HEAD_T *header, uint8_t *buffer,int32_t buffer_size, int32_t* recv_size, timespec *timeout)
 {
 	DATA_PACKAGE_T package;
 //	memset(&package, 0, sizeof(DATA_PACKAGE_T));
@@ -144,7 +147,7 @@ void data_packager::__recv_package(DATA_PACKAGE_HEAD_T *header, uint8_t *buffer,
 	*recv_size = header->length;
 }
 
-void data_packager::__send_package(const uint8_t *buffer,int32_t buffer_size, int32_t* send_size, uint32_t total_length, uint16_t index, int32_t timeout)
+void data_packager::__send_package(const uint8_t *buffer,int32_t buffer_size, int32_t* send_size, uint32_t total_length, uint16_t index, timespec *timeout)
 {
 	DATA_PACKAGE_T package;
 	if(buffer_size <= 0)

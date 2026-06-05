@@ -31,12 +31,12 @@ public:
 	data_packager& operator=(data_packager&&) = delete;
 	virtual ~data_packager();
 
-	void data_recv(uint8_t *buffer, int32_t buffer_size, int32_t* recv_size, int32_t timeout);
-	void data_send(const uint8_t *buffer, int32_t buffer_size, int32_t* send_size, int32_t timeout);
+	void data_recv(uint8_t *buffer, int32_t buffer_size, int32_t* recv_size, timespec *timeout);
+	void data_send(const uint8_t *buffer, int32_t buffer_size, int32_t* send_size, timespec *timeout);
 
 private:
-	void __recv_package(DATA_PACKAGE_HEAD_T *header, uint8_t *buffer,int32_t buffer_size, int32_t* recv_size, int32_t timeout);
-	void __send_package(const uint8_t *buffer,int32_t buffer_size, int32_t* send_size, uint32_t total_length, uint16_t index, int32_t timeout);
+	void __recv_package(DATA_PACKAGE_HEAD_T *header, uint8_t *buffer,int32_t buffer_size, int32_t* recv_size, timespec *timeout);
+	void __send_package(const uint8_t *buffer,int32_t buffer_size, int32_t* send_size, uint32_t total_length, uint16_t index, timespec *timeout);
 
 	const uint16_t		__package_data_length = ILINK_MAX_PACKAGE_SIZE - sizeof(DATA_PACKAGE_HEAD_T);
 	uint8_t				__package_ids[ILINK_MAX_PACKAGE_QUANTITY / 8]{};

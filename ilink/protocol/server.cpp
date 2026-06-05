@@ -71,6 +71,8 @@ void protocol_server::start_server(uint16_t port, int32_t rtimeout, int32_t stim
 	__port = port;
 	__rtimeout = rtimeout;
 	__stimeout = stimeout;
+	orb_utility::ms_to_timespec(rtimeout, &__rtimeout_s);
+	orb_utility::ms_to_timespec(stimeout, &__stimeout_s);
 	__backlog = listen_backlog;
 	__listen_priority = listen_priority;
 	__worker_priority = worker_priority;
@@ -230,7 +232,7 @@ void* protocol_server::__worker_routine(void *param)
 	{
 		try
 		{
-			host->__dispatch_host_request(host->__rtimeout, host->__stimeout);
+			host->__dispatch_host_request(host->__rtimeout_s, host->__stimeout_s);
 			sched_yield();
 		}
 		catch(socket_op_timeout_ex&)
@@ -246,7 +248,7 @@ void* protocol_server::__worker_routine(void *param)
 	return 0;
 }
 
-void protocol_server::__dispatch_host_request(int32_t rtimeout, int32_t stimeout)
+void protocol_server::__dispatch_host_request(const timespec &rtimeout, const timespec &stimeout)
 {
 	int32_t exceptionCode = ORBMENT_OK;
 	int32_t recvsendSize = 0;
@@ -255,7 +257,10 @@ void protocol_server::__dispatch_host_request(int32_t rtimeout, int32_t stimeout
 	cJSON *pJSON = nullptr;
 	std::string echo;
 
-	data_recv(__server_buffer_ptr, server_buffer_size, &recvsendSize, rtimeout);
+	timespec rtimeout_s = rtimeout;
+	timespec stimeout_s = stimeout;
+
+	data_recv(__server_buffer_ptr, server_buffer_size, &recvsendSize, &rtimeout_s);
 	if (recvsendSize > server_buffer_size)
 		throw orbment_ex(error_classification_t::orbment, ILINK_RECV_DATA_TRUNC);
 	else if (strncmp(frame->protocol_head.protocolFlag, ILINK_PROTOCOL_FLAG_INFO, ILINK_PROTOCOL_FLAG_SIZE) != 0)
@@ -307,7 +312,7 @@ void protocol_server::__dispatch_host_request(int32_t rtimeout, int32_t stimeout
 		}
 		frame->function_head.function = make_response_func_code(frame->function_head.function);
 		frame->download_response_head.exception = exceptionCode;
-		data_send(__server_buffer_ptr, sizeof(PROTOCOL_RECIPE_DOWNLOAD_RSP_FRAME_T), &recvsendSize, stimeout);
+		data_send(__server_buffer_ptr, sizeof(PROTOCOL_RECIPE_DOWNLOAD_RSP_FRAME_T), &recvsendSize, &stimeout_s);
 		break;
 	case PROTOCOL_FUNC_CODE_T::ECHO:
 		if(recvsendSize != sizeof(PROTOCOL_RECIPE_ECHO_RSQ_FRAME_T))
@@ -362,7 +367,7 @@ void protocol_server::__dispatch_host_request(int32_t rtimeout, int32_t stimeout
 		frame->function_head.function = make_response_func_code(frame->function_head.function);
 		frame->echo_response_head.exception = exceptionCode;
 		frame->echo_response_head.content_size_in_byte = contentLength;
-		data_send(__server_buffer_ptr, sizeof(PROTOCOL_RECIPE_ECHO_RSP_FRAME_T) + contentLength, &recvsendSize, stimeout);
+		data_send(__server_buffer_ptr, sizeof(PROTOCOL_RECIPE_ECHO_RSP_FRAME_T) + contentLength, &recvsendSize, &stimeout_s);
 		break;
 	case PROTOCOL_FUNC_CODE_T::CLEAR:
 		if(recvsendSize != sizeof(PROTOCOL_RECIPE_CLEAR_RSQ_FRAME_T))
@@ -400,7 +405,7 @@ void protocol_server::__dispatch_host_request(int32_t rtimeout, int32_t stimeout
 		}
 		frame->function_head.function = make_response_func_code(frame->function_head.function);
 		frame->clear_response_head.exception = exceptionCode;
-		data_send(__server_buffer_ptr, sizeof(PROTOCOL_RECIPE_CLEAR_RSP_FRAME_T), &recvsendSize, stimeout);
+		data_send(__server_buffer_ptr, sizeof(PROTOCOL_RECIPE_CLEAR_RSP_FRAME_T), &recvsendSize, &stimeout_s);
 		break;
 	case PROTOCOL_FUNC_CODE_T::INFO:
 		if(recvsendSize != sizeof(PROTOCOL_ENGINE_INFO_RSQ_FRAME))
@@ -413,7 +418,7 @@ void protocol_server::__dispatch_host_request(int32_t rtimeout, int32_t stimeout
 		}
 		frame->function_head.function = make_response_func_code(frame->function_head.function);
 		frame->info_response_head.exception = exceptionCode;
-		data_send(__server_buffer_ptr, sizeof(PROTOCOL_ENGINE_INFO_RSP_FRAME_T), &recvsendSize, stimeout);
+		data_send(__server_buffer_ptr, sizeof(PROTOCOL_ENGINE_INFO_RSP_FRAME_T), &recvsendSize, &stimeout_s);
 		break;
 	case PROTOCOL_FUNC_CODE_T::INITIALIZE:
 		contentLength = frame->initialize_request_head.content_size_in_byte;
@@ -441,7 +446,7 @@ void protocol_server::__dispatch_host_request(int32_t rtimeout, int32_t stimeout
 		}
 		frame->function_head.function = make_response_func_code(frame->function_head.function);
 		frame->initialize_response_head.exception = exceptionCode;
-		data_send(__server_buffer_ptr, sizeof(PROTOCOL_RECIPE_INITIALIZE_RSP_FRAME_T), &recvsendSize, stimeout);
+		data_send(__server_buffer_ptr, sizeof(PROTOCOL_RECIPE_INITIALIZE_RSP_FRAME_T), &recvsendSize, &stimeout_s);
 		break;
 	default:
 		break;

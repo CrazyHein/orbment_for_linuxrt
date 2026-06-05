@@ -8,6 +8,7 @@
 #include <cstring>
 #include <socket/socket.hpp>
 #include <spdlog/fmt/fmt.h>
+#include <tools/tools.hpp>
 
 #include "msg.hpp"
 
@@ -38,10 +39,13 @@ message::~message()
 	delete[] __send_buffer;
 }
 
-void message::on_command(int32_t rtimeout, int32_t stimeout)
+void message::on_command(const timespec &rtimeout, const timespec &stimeout)
 {
 	uint16_t end, size;
-	auto ret = __recv_request_frame(rtimeout);
+	timespec rtimeout_s = rtimeout;
+	timespec stimeout_s = stimeout;;
+
+	auto ret = __recv_request_frame(&rtimeout_s);
 	switch(__type)
 	{
 	case MESSAGE_FRAME_TYPE_T::MC_3E:
@@ -51,11 +55,11 @@ void message::on_command(int32_t rtimeout, int32_t stimeout)
 		auto temp = fmt::format("The type of the received data frame is not supported: 0x{:04x}.", (uint16_t)__type);
 		throw orbment_ex(error_classification_t::orbment, SLMP_UNSUPPORTED_DATA_FRAME_TYPE, temp);
 	}
-	__send_response_frame(end, size, stimeout);
+	__send_response_frame(end, size, &stimeout_s);
 
 }
 
-std::tuple<uint8_t*, uint16_t> message::__recv_request_frame(int32_t timeout)
+std::tuple<uint8_t*, uint16_t> message::__recv_request_frame(timespec *timeout)
 {
 	orb_utility::socket_recv(_socket_handle, __recv_buffer, sizeof(MESSAGE_SUBHEADER_T), timeout);
 	MESSAGE_SUBHEADER_T* sub = (MESSAGE_SUBHEADER_T*)__recv_buffer;
@@ -92,7 +96,7 @@ std::tuple<uint8_t*, uint16_t> message::__recv_request_frame(int32_t timeout)
 	}
 }
 
-uint16_t message::__send_response_frame(uint16_t end, uint16_t size, int32_t timeout)
+uint16_t message::__send_response_frame(uint16_t end, uint16_t size, timespec *timeout)
 {
 	switch(__type)
 	{
@@ -110,7 +114,7 @@ uint16_t message::__send_response_frame(uint16_t end, uint16_t size, int32_t tim
 	}
 }
 
-std::tuple<uint8_t*, uint16_t> message::__recv_3e_binary_request_frame(int32_t timeout)
+std::tuple<uint8_t*, uint16_t> message::__recv_3e_binary_request_frame(timespec *timeout)
 {
 	REQUEST_MESSAGE_HEADER_IN_3E_BINARY* header = (REQUEST_MESSAGE_HEADER_IN_3E_BINARY*)__recv_buffer;
 	orb_utility::socket_recv(_socket_handle, __recv_buffer + sizeof(MESSAGE_SUBHEADER_T), sizeof(REQUEST_MESSAGE_HEADER_IN_3E_BINARY) - sizeof(MESSAGE_SUBHEADER_T), timeout);
@@ -129,7 +133,7 @@ std::tuple<uint8_t*, uint16_t> message::__recv_3e_binary_request_frame(int32_t t
 	return std::tuple<uint8_t*, uint16_t>(ptr, s);
 }
 
-uint16_t message::__send_3e_binary_response_frame(uint16_t end, uint16_t size, int32_t timeout)
+uint16_t message::__send_3e_binary_response_frame(uint16_t end, uint16_t size, timespec *timeout)
 {
 	RESPONSE_MESSAGE_HEADER_IN_3E_BINARY* header = (RESPONSE_MESSAGE_HEADER_IN_3E_BINARY*)__send_buffer;
 

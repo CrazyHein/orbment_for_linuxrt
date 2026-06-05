@@ -14,7 +14,7 @@ protocol::~protocol()
 
 }
 
-void protocol::host_write_data_to_remote(MEMORY_SEGMENT_T segment,int32_t start, int32_t length, const uint8_t *data, int32_t timeout)
+void protocol::host_write_data_to_remote(MEMORY_SEGMENT_T segment,int32_t start, int32_t length, const uint8_t *data, const timespec &timeout)
 {
 	PROTOCOL_FRAME_T frame;
 	uint8_t trans_idx = rand() % 255;
@@ -28,12 +28,14 @@ void protocol::host_write_data_to_remote(MEMORY_SEGMENT_T segment,int32_t start,
 	int32_t hostLength = sizeof(PROTOCOL_HEAD_T) + sizeof(PROTOCOL_FUNCTION_HEAD_T) + sizeof(FUNC_WRITE_REQUEST_HEAD_T);
 	int32_t remoteLength;
 
-	send((uint8_t*)&frame, hostLength, &remoteLength, timeout);
+	timespec timeout_s = timeout;
+
+	send((uint8_t*)&frame, hostLength, &remoteLength, &timeout_s);
 	if(hostLength != remoteLength)
 		throw orbment_ex(error_classification_t::orbment, DLINK_NETWORK_ERROR, "Some data were not sent correctly.");
 
 	hostLength = sizeof(PROTOCOL_HEAD_T) + sizeof(PROTOCOL_FUNCTION_HEAD_T) + sizeof(FUNC_WRITE_RESPONSE_HEAD_T);
-	recv((uint8_t*)&frame, hostLength, &remoteLength, timeout);
+	recv((uint8_t*)&frame, hostLength, &remoteLength,  &timeout_s);
 	if(hostLength != remoteLength)
 		throw orbment_ex(error_classification_t::orbment, DLINK_NETWORK_ERROR, "Some data were not received correctly.");
 	else if(frame.protocol_head.trans_idx != trans_idx || strncmp(frame.protocol_head.protocol_flag, PROTOCOL_FLAG_INFO, PROTOCOL_FLAG_SIZE) != 0)
@@ -48,12 +50,12 @@ void protocol::host_write_data_to_remote(MEMORY_SEGMENT_T segment,int32_t start,
 		throw dlink_ex(frame.write_response_head.exception_code, "n/a");
 
 	hostLength = length;
-	send(data, hostLength, &remoteLength, timeout);
+	send(data, hostLength, &remoteLength, &timeout_s);
 	if(hostLength != remoteLength)
 		throw orbment_ex(error_classification_t::orbment, DLINK_NETWORK_ERROR, "Some data were not sent correctly.");
 }
 
-void protocol::host_read_data_fr_remote(MEMORY_SEGMENT_T segment,int32_t start, int32_t length, uint8_t *data, int32_t timeout)
+void protocol::host_read_data_fr_remote(MEMORY_SEGMENT_T segment,int32_t start, int32_t length, uint8_t *data, const timespec &timeout)
 {
 	PROTOCOL_FRAME_T frame;
 	uint8_t trans_idx = rand() % 255;
@@ -67,12 +69,14 @@ void protocol::host_read_data_fr_remote(MEMORY_SEGMENT_T segment,int32_t start, 
 	int32_t hostLength = sizeof(PROTOCOL_HEAD_T) + sizeof(PROTOCOL_FUNCTION_HEAD_T) + sizeof(FUNC_READ_REQUEST_HEAD_T);
 	int32_t remoteLength;
 
-	send((uint8_t*)&frame, hostLength, &remoteLength, timeout);
+	timespec timeout_s = timeout;
+
+	send((uint8_t*)&frame, hostLength, &remoteLength, &timeout_s);
 	if(hostLength != remoteLength)
 		throw orbment_ex(error_classification_t::orbment, DLINK_NETWORK_ERROR, "Some data were not sent correctly.");
 
 	hostLength = sizeof(PROTOCOL_HEAD_T) + sizeof(PROTOCOL_FUNCTION_HEAD_T) + sizeof(FUNC_READ_RESPONSE_HEAD_T);
-	recv((uint8_t*)&frame, hostLength, &remoteLength, timeout);
+	recv((uint8_t*)&frame, hostLength, &remoteLength,  &timeout_s);
 	if(hostLength != remoteLength)
 		throw orbment_ex(error_classification_t::orbment, DLINK_NETWORK_ERROR, "Some data were not received correctly.");
 	else if(frame.protocol_head.trans_idx != trans_idx || strncmp(frame.protocol_head.protocol_flag, PROTOCOL_FLAG_INFO, PROTOCOL_FLAG_SIZE) != 0)
@@ -87,12 +91,12 @@ void protocol::host_read_data_fr_remote(MEMORY_SEGMENT_T segment,int32_t start, 
 		throw dlink_ex(frame.read_response_head.exception_code, "n/a");
 
 	hostLength = length;
-	recv(data, hostLength, &remoteLength, timeout);
+	recv(data, hostLength, &remoteLength,  &timeout_s);
 	if(hostLength != remoteLength)
 		throw orbment_ex(error_classification_t::orbment, DLINK_NETWORK_ERROR, "Some data were not received correctly.");
 }
 
-void protocol::remote_dispatch_host_request(int32_t rtimeout, int32_t stimeout)
+void protocol::remote_dispatch_host_request(const timespec &rtimeout, const timespec &stimeout)
 {
 	PROTOCOL_FRAME_T frame{};
 	frame.protocol_head.protocol_flag[0] = 0;
@@ -103,7 +107,10 @@ void protocol::remote_dispatch_host_request(int32_t rtimeout, int32_t stimeout)
 	int32_t sourceLength = sizeof(PROTOCOL_FRAME);
 	int32_t destLength = 0;
 
-	recv((uint8_t*)&frame, sourceLength, &destLength, rtimeout);
+	timespec rtimeout_s = rtimeout;
+	timespec stimeout_s = stimeout;
+
+	recv((uint8_t*)&frame, sourceLength, &destLength, &rtimeout_s);
 
 	if(strncmp(frame.protocol_head.protocol_flag, PROTOCOL_FLAG_INFO, PROTOCOL_FLAG_SIZE) == 0)
 	{
@@ -136,13 +143,13 @@ void protocol::remote_dispatch_host_request(int32_t rtimeout, int32_t stimeout)
 			frame.write_response_head.exception_code = std::get<0>(queryResult);
 			frame.function_head.function = (PROTOCOL_FUNC_CODE_T)((uint8_t)function | PROTOCOL_FUNC_RESPONSE_FLAG);
 			sourceLength = sizeof(PROTOCOL_HEAD_T) + sizeof(PROTOCOL_FUNCTION_HEAD_T) + sizeof(FUNC_WRITE_RESPONSE_HEAD_T);
-			send((uint8_t*)&frame, sourceLength, &destLength, stimeout);
+			send((uint8_t*)&frame, sourceLength, &destLength, &stimeout_s);
 
 			if(sourceLength == destLength)
 			{
 				if(std::get<0>(queryResult) == 0)
 				{
-					recv(std::get<1>(queryResult), length, &destLength, rtimeout);
+					recv(std::get<1>(queryResult), length, &destLength, &rtimeout_s);
 					if(length == destLength)
 						sync_remote_data(function, segment, start, length, std::get<1>(queryResult));
 					else
@@ -160,14 +167,14 @@ void protocol::remote_dispatch_host_request(int32_t rtimeout, int32_t stimeout)
 			frame.read_response_head.exception_code = std::get<0>(queryResult);
 			frame.function_head.function = (PROTOCOL_FUNC_CODE_T)((uint8_t)function | PROTOCOL_FUNC_RESPONSE_FLAG);
 			sourceLength = sizeof(PROTOCOL_HEAD_T) + sizeof(PROTOCOL_FUNCTION_HEAD_T) + sizeof(FUNC_READ_RESPONSE_HEAD_T);
-			send((uint8_t*)&frame, sourceLength, &destLength, stimeout);
+			send((uint8_t*)&frame, sourceLength, &destLength, &stimeout_s);
 
 			if(sourceLength == destLength)
 			{
 				if(std::get<0>(queryResult) == 0)
 				{
 					sync_remote_data(function, segment, start, length, std::get<1>(queryResult));
-					send( std::get<1>(queryResult),length, &destLength, stimeout);
+					send( std::get<1>(queryResult),length, &destLength, &stimeout_s);
 					if(length != destLength)
 						throw orbment_ex(error_classification_t::orbment, DLINK_NETWORK_ERROR, "Some data were not sent correctly.");
 				}

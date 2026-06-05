@@ -49,6 +49,7 @@ private:
 	SERVER_STATUS_T __status{SERVER_STATUS_T::STOPPED};
 	uint16_t __port{};
 	int32_t __rtimeout{}, __stimeout{}, __backlog{};
+	timespec __rtimeout_s{}, __stimeout_s{};
 	int32_t __listen_priority{}, __worker_priority{};
 
 	pthread_t __listen_thread_handle{0};
@@ -60,7 +61,7 @@ private:
 
 	static void* __listen_routine(void *param);
 	static void* __worker_routine(void *param);
-	void __dispatch_host_request(int32_t rtimeout, int32_t stimeout);
+	void __dispatch_host_request(const timespec &rtimeout, const timespec &stimeout);
 
 	void __clean() noexcept;
 };
