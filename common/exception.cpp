@@ -81,6 +81,8 @@ socket_op_timeout_ex::socket_op_timeout_ex(int32_t errorno, const std::string &m
 
 }
 
+
+
 socket_op_timeout_ex::~socket_op_timeout_ex(){}
 
 socket_connect_timeout_ex::socket_connect_timeout_ex(int32_t errorno, const std::string &msg): socket_driver_ex(errorno, msg)
@@ -89,6 +91,20 @@ socket_connect_timeout_ex::socket_connect_timeout_ex(int32_t errorno, const std:
 }
 
 socket_connect_timeout_ex::~socket_connect_timeout_ex(){}
+
+serial_port_driver_ex::serial_port_driver_ex(int32_t errorno, const std::string &msg): orbment_ex(error_classification_t::linuxrt, errorno, msg)
+{
+
+}
+
+serial_port_driver_ex::~serial_port_driver_ex(){}
+
+serial_port_op_timeout_ex::serial_port_op_timeout_ex(int32_t errorno, const std::string &msg): serial_port_driver_ex(errorno, msg)
+{
+
+}
+
+serial_port_op_timeout_ex::~serial_port_op_timeout_ex(){}
 
 dlink_ex::dlink_ex(int32_t errorno, const std::string &msg): orbment_ex(error_classification_t::dlink, errorno, msg)
 {

@@ -93,6 +93,20 @@ public:
 	virtual ~socket_connect_timeout_ex();
 };
 
+class serial_port_driver_ex: public orbment_ex
+{
+public:
+	serial_port_driver_ex(int32_t errorno, const std::string &msg);
+	virtual ~serial_port_driver_ex();
+};
+
+class serial_port_op_timeout_ex: public serial_port_driver_ex
+{
+public:
+	serial_port_op_timeout_ex(int32_t errorno, const std::string &msg);
+	virtual ~serial_port_op_timeout_ex();
+};
+
 class dlink_ex: public orbment_ex
 {
 public:

@@ -44,6 +44,7 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 															orb_main::USER_IO_PRE_PROCESS io_pre_process = nullptr,
 															orb_main::USER_IO_PROCESS io_process = nullptr,
 															const std::vector<orb_main::async_proc_configuration_t>* async_procedures = nullptr,
+															const std::vector<orb_main::daemon_proc_configuration_t>* daemon_procedures = nullptr,
 															const char* eth0 = "eth0", const char* eth1 = "eth1",
 															const char* param = "/home/mxr/r2h_task_user_parameters.xml",
 															const char* lic = "/home/mxr/lic.bin",

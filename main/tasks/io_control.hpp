@@ -11,6 +11,7 @@
 
 #include "io_control_def.hpp"
 #include "async_procedure.hpp"
+#include "daemon_procedure.hpp"
 #include "../../dlink/server/server.hpp"
 #include "../sys_status_helper/sys_status_helper.hpp"
 #include "../sys_task_control_helper/sys_control_helper.hpp"
@@ -43,11 +44,14 @@ public:
 	uint16_t d_block_read(orb_slmp::memory_block_t *blks, size_t num_of_blks) noexcept;
 	uint16_t d_block_write(orb_slmp::memory_block_t *blks, size_t num_of_blks) noexcept;
 
-	void register_async_procedure(const char* name, ASYNC_INIT proc_init, ASYNC_PROCEDURE proc_body, ASYNC_CLEAN proc_clean,
+	void register_async_procedure(const std::string& name, ASYNC_INIT proc_init, ASYNC_PROCEDURE proc_body, ASYNC_CLEAN proc_clean,
 			const async_proc_io_registry &in, const async_proc_io_registry &out,
 			uint32_t expected_sync_cycles, int32_t priority);
+	void register_daemon_procedure(const std::string& name, DAEMON_INIT proc_init, DAEMON_PROCEDURE proc_body, DAEMON_CLEAN proc_clean,
+			const async_proc_io_registry &in, const async_proc_io_registry &out,
+			uint32_t expected_execution_ms, int32_t priority);
 
-	static void static_c_async_regist_event(void* handle, error_classification_t cls, int32_t code, const char* source, const char* msg) noexcept;
+	static void static_c_async_regist_event(void* handle, error_classification_t cls, int32_t code, const std::string_view source, const std::string_view msg) noexcept;
 
 private:
 	static constexpr size_t 								__io_image_align = __STDCPP_DEFAULT_NEW_ALIGNMENT__  > device_io_helper::expected_io_image_alignment ?  __STDCPP_DEFAULT_NEW_ALIGNMENT__  : device_io_helper::expected_io_image_alignment;
@@ -131,6 +135,7 @@ protected:
 	USER_IO_PRE_PROCESS _user_io_pre_process_routine{};
 	USER_IO_PROCESS _user_io_process_routine{};
 	std::map<std::string, std::unique_ptr<async_procedure>> _async_procedures;
+	std::map<std::string, std::unique_ptr<daemon_procedure>> _daemon_procedures;
 	virtual void _do_io_safe_state(void *param) noexcept;
 	virtual void _do_io_scan(const timespec &time);
 	virtual void _do_device_control(void *param);

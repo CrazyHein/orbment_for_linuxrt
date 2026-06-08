@@ -21,7 +21,7 @@ r_base_device::r_base_device(uint32_t base, uint32_t bits, R_MODEL_T id):_base(b
 	if(ret != 0)
 	{
 		auto temp = fmt::format("Fail to initialize lock for device@0x{:08x}.", base);
-		throw posix_api_ex(ret, temp.c_str());
+		throw posix_api_ex(ret, temp);
 	}
 }
 

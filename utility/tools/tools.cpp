@@ -24,6 +24,16 @@ void timespec_diff(const struct timespec *t1, const struct timespec *t2, struct 
 	}
 }
 
+void timespec_add(const struct timespec *t1, const struct timespec *t2, struct timespec *ret) noexcept
+{
+	ret->tv_sec = t1->tv_sec + t2->tv_sec;
+	ret->tv_nsec = t1->tv_nsec + t2->tv_nsec;
+	if (ret->tv_nsec >= 1000000000) {
+		ret->tv_sec++;
+		ret->tv_nsec -= 1000000000;
+	}
+}
+
 int32_t timespec_compare(const struct timespec *t1, const struct timespec *t2) noexcept
 {
 	if (t1->tv_sec > t2->tv_sec) {

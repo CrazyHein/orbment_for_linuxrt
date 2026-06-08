@@ -16,6 +16,7 @@
 namespace orb_utility
 {
 void timespec_diff(const struct timespec *t1, const struct timespec *t2, struct timespec *diff) noexcept;
+void timespec_add(const struct timespec *t1, const struct timespec *t2, struct timespec *ret) noexcept;
 int32_t timespec_compare(const struct timespec *t1, const struct timespec *t2) noexcept;
 uint32_t timespec_to_us(const struct timespec *t) noexcept;
 uint32_t timespec_to_ms(const struct timespec *t) noexcept;

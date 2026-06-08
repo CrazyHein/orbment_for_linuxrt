@@ -43,7 +43,7 @@ io_control::io_control(const startup_parameters &param, const char* variable_cat
 
 	__logger->async_regist_event(error_classification_t::orbment, 0, "io_control constructor", "License verification successful", false);
 	auto temp = fmt::format("Authorized advanced functions: {}", param.function_mask().to_string());
-	__logger->async_regist_event(error_classification_t::orbment, 0, "io_control constructor", temp.c_str(), false);
+	__logger->async_regist_event(error_classification_t::orbment, 0, "io_control constructor", temp, false);
 
 	uint8_t *localprocessin{nullptr}, *localprocessout{nullptr};
 	orb_devices::R_A_DEV_CHANNEL_MASK_T mask;
@@ -384,7 +384,7 @@ io_control::io_control(const startup_parameters &param, const char* variable_cat
 			localprocessout = nullptr;
 
 			temp = fmt::format("Build local device: 0x{:04x}@0x{:04x}[{:08x}]", (uint16_t)local->r_id, local->r_addr, local->r_sw);
-			__logger->async_regist_event(error_classification_t::orbment, 0, "io_control constructor", temp.c_str(), false);
+			__logger->async_regist_event(error_classification_t::orbment, 0, "io_control constructor", temp, false);
 		}
 
 		__r_driver_cleanup();
@@ -421,7 +421,7 @@ io_control::io_control(const startup_parameters &param, const char* variable_cat
 					remote->ip_timer_idx, remote->ip_interval, remote->ip_timeout, remote->ip_priority,
 					remote->input_data_offset_in_word, remote->input_data_offset_in_word + remote->input_data_size_in_word - 1,
 					remote->output_data_offset_in_word, remote->output_data_offset_in_word + remote->output_data_size_in_word - 1);
-			__logger->async_regist_event(error_classification_t::orbment, 0, "io_control constructor", temp.c_str(), false);
+			__logger->async_regist_event(error_classification_t::orbment, 0, "io_control constructor", temp, false);
 		}
 
 		__dev_d_ptr = std::make_shared<orb_slmp::d_registers>("D", __slmp_server_configuration.dev_d_size_in_word);
@@ -436,7 +436,7 @@ io_control::io_control(const startup_parameters &param, const char* variable_cat
 
 
 		temp = fmt::format("The pdo_manager activated features: {}",  __pdo_manager_ptr->features().to_string());
-		__logger->async_regist_event(error_classification_t::orbment, 0, "io_control constructor", temp.c_str(), false);
+		__logger->async_regist_event(error_classification_t::orbment, 0, "io_control constructor", temp, false);
 
 		__pdo_manager_ptr->bind_to_device_io_helper(*__locals_ptr, *__remotes_ptr, *__device_helpers);
 
@@ -479,7 +479,7 @@ io_control::io_control(const startup_parameters &param, const char* variable_cat
 
 		temp = fmt::format("slmp_lite_server(data_register_size={}, link_register_size={}, recv_buffer_size={}, send_buffer_size={}, concurrent=4) has been built.",
 				__dev_d_ptr->size(), __dev_w_ptr->size(), __slmp_server_configuration.recv_buffer_size, __slmp_server_configuration.send_buffer_size);
-		__logger->async_regist_event(error_classification_t::orbment, 0, "io_control constructor", temp.c_str(), false);
+		__logger->async_regist_event(error_classification_t::orbment, 0, "io_control constructor", temp, false);
 
 		__dl_remote_server = std::make_unique<orb_dlink::remote_server>(__dl_sys_info_ptr, __dl_task_info_ptr, __dl_device_io_ptr,
 				__dl_user_io_ptr, __dl_sys_control_ptr, __dl_task_control_ptr);
@@ -520,9 +520,17 @@ io_control::~io_control()
 	{
 		_async_procedures[a.first] = nullptr;
 		__logger->async_regist_event(error_classification_t::orbment, 0, "io_control destructor",
-				fmt::format("Stop and remove asynchronous procedure: {}.", a.first).c_str(), false);
+				fmt::format("Stop and remove asynchronous procedure: {}.", a.first), false);
 	}
 	_async_procedures.clear();
+
+	for(auto &d :_daemon_procedures)
+	{
+		_daemon_procedures[d.first] = nullptr;
+		__logger->async_regist_event(error_classification_t::orbment, 0, "io_control destructor",
+				fmt::format("Stop and remove daemon procedure: {}.", d.first), false);
+	}
+	_daemon_procedures.clear();
 
 	__clean();
 }
@@ -579,13 +587,13 @@ void io_control::start()
 				4, __dlink_server_configuration.task_posix_priority, __dlink_server_configuration.task_posix_priority);
 		auto temp = fmt::format("dlink_server(port={}, recv_timeout={}, send_timetout={}, priority={}) has been started.",
 				__dlink_server_configuration.server_port, __dlink_server_configuration.recv_timeout_in_ms, __dlink_server_configuration.send_timeout_in_ms, __dlink_server_configuration.task_posix_priority);
-		__logger->async_regist_event(error_classification_t::orbment, 0, "io_control start", temp.c_str(), false);
+		__logger->async_regist_event(error_classification_t::orbment, 0, "io_control start", temp, false);
 
 		__slmp_server->start_server(__slmp_server_configuration.server_port, __slmp_server_configuration.recv_timeout_in_ms, __slmp_server_configuration.send_timeout_in_ms,
 				4, __slmp_server_configuration.task_posix_priority, __slmp_server_configuration.task_posix_priority);
 		temp = fmt::format("slmp_lite_server(port={}, recv_timeout={}, send_timetout={}, priority={}) has been started.",
 				__slmp_server_configuration.server_port, __slmp_server_configuration.recv_timeout_in_ms, __slmp_server_configuration.send_timeout_in_ms, __slmp_server_configuration.task_posix_priority);
-		__logger->async_regist_event(error_classification_t::orbment, 0, "io_control start", temp.c_str(), false);
+		__logger->async_regist_event(error_classification_t::orbment, 0, "io_control start", temp, false);
 
 		if(__il_remote_server != nullptr)
 		{
@@ -593,7 +601,7 @@ void io_control::start()
 					4, __ilink_server_configuration.task_posix_priority, __ilink_server_configuration.task_posix_priority);
 			temp = fmt::format("ilink_server(port={}, recv_timeout={}, send_timetout={}, priority={}) has been started.",
 					__ilink_server_configuration.server_port, __ilink_server_configuration.recv_timeout_in_ms, __ilink_server_configuration.send_timeout_in_ms, __ilink_server_configuration.task_posix_priority);
-			__logger->async_regist_event(error_classification_t::orbment, 0, "io_control start", temp.c_str(), false);
+			__logger->async_regist_event(error_classification_t::orbment, 0, "io_control start", temp, false);
 		}
 
 		if(__io_scan_task_configuration.task_clock_source == CLOCK_SOURCE_T::LINUX_FD_BASED_CLOCK)
@@ -604,14 +612,14 @@ void io_control::start()
 					__io_scan_task_configuration.task_period_in_ms, __io_scan_task_configuration.task_posix_priority, __io_scan_task_timer_idx);
 		temp = fmt::format("{}(period={}, priority={}, clock={}) has been started.",
 				DEVICE_IO_SCAN_NAME, __io_scan_task_configuration.task_period_in_ms, __io_scan_task_configuration.task_posix_priority, (uint16_t)__io_scan_task_configuration.task_clock_source);
-		__logger->async_regist_event(error_classification_t::orbment, 0, "io_control start", temp.c_str(), false);
+		__logger->async_regist_event(error_classification_t::orbment, 0, "io_control start", temp, false);
 		ioScanRunning = true;
 
 		__start_periodic_task1(__device_control_routine, this, DEVICE_CONTROL_NAME_S, __timer_for_device_control, __device_control_task_handle,
 				__dev_control_task_configuration.task_period_in_ms, __dev_control_task_configuration.task_posix_priority, __device_control_task_timer_idx);
 		temp = fmt::format("{}(period={}, priority={}) has been started.",
 				DEVICE_CONTROL_NAME, __dev_control_task_configuration.task_period_in_ms, __dev_control_task_configuration.task_posix_priority);
-		__logger->async_regist_event(error_classification_t::orbment, 0, "io_control start", temp.c_str(), false);
+		__logger->async_regist_event(error_classification_t::orbment, 0, "io_control start", temp, false);
 		devControlRunning = true;
 
 		__logger->flush(nullptr);
@@ -629,12 +637,12 @@ void io_control::start()
 				__stop_periodic_task2(__io_scan_task_handle, __tfd_for_io_scan, __io_scan_stop_flag);
 			else
 				__stop_periodic_task1(__io_scan_task_handle, __timer_for_io_scan, __io_scan_stop_flag);
-			__logger->async_regist_event(error_classification_t::orbment, 0, "io_control start", std::string(DEVICE_IO_SCAN_NAME).append(" is stopped.").c_str(), false);
+			__logger->async_regist_event(error_classification_t::orbment, 0, "io_control start", std::string(DEVICE_IO_SCAN_NAME).append(" is stopped."), false);
 		}
 		if(devControlRunning)
 		{
 			__stop_periodic_task1(__device_control_task_handle, __timer_for_device_control, __device_control_stop_flag);
-			__logger->async_regist_event(error_classification_t::orbment, 0, "io_control start", std::string(DEVICE_CONTROL_NAME).append(" is stopped.").c_str(), false);
+			__logger->async_regist_event(error_classification_t::orbment, 0, "io_control start", std::string(DEVICE_CONTROL_NAME).append(" is stopped."), false);
 		}
 
 		if(__il_remote_server != nullptr && __il_remote_server->status() == orb_ilink::SERVER_STATUS_T::RUNNING)
@@ -676,10 +684,10 @@ void io_control::stop()
 		__stop_periodic_task2(__io_scan_task_handle, __tfd_for_io_scan, __io_scan_stop_flag);
 	else
 		__stop_periodic_task1(__io_scan_task_handle, __timer_for_io_scan, __io_scan_stop_flag);
-	__logger->async_regist_event(error_classification_t::orbment, 0, "io_control stop", std::string(DEVICE_IO_SCAN_NAME).append(" is stopped.").c_str(), false);
+	__logger->async_regist_event(error_classification_t::orbment, 0, "io_control stop", std::string(DEVICE_IO_SCAN_NAME).append(" is stopped."), false);
 
 	__stop_periodic_task1(__device_control_task_handle, __timer_for_device_control, __device_control_stop_flag);
-	__logger->async_regist_event(error_classification_t::orbment, 0, "io_control stop", std::string(DEVICE_CONTROL_NAME).append(" is stopped.").c_str(), false);
+	__logger->async_regist_event(error_classification_t::orbment, 0, "io_control stop", std::string(DEVICE_CONTROL_NAME).append(" is stopped."), false);
 
 	if(__il_remote_server != nullptr)
 	{
@@ -738,7 +746,7 @@ uint16_t io_control::d_block_write(orb_slmp::memory_block_t *blks, size_t num_of
 	return __dev_d_ptr->block_write(blks, num_of_blks);
 }
 
-void io_control::register_async_procedure(	const char* name, ASYNC_INIT proc_init, ASYNC_PROCEDURE proc_body, ASYNC_CLEAN proc_clean,
+void io_control::register_async_procedure(	const std::string& name, ASYNC_INIT proc_init, ASYNC_PROCEDURE proc_body, ASYNC_CLEAN proc_clean,
 											const async_proc_io_registry &in, const async_proc_io_registry &out,
 											uint32_t expected_sync_cycles, int32_t priority)
 {
@@ -766,7 +774,7 @@ void io_control::register_async_procedure(	const char* name, ASYNC_INIT proc_ini
 		std::unique_ptr<async_procedure> async = std::make_unique<async_procedure>(__pdo_manager_ptr, name, proc_init, proc_body, proc_clean, in, out, expected_sync_cycles, priority);
 		_async_procedures[name] = std::move(async);
 
-		__logger->sync_regist_event(error_classification_t::orbment, 0, "io_control.register_async_procedure", info.c_str(), false);
+		__logger->sync_regist_event(error_classification_t::orbment, 0, "io_control register_async_procedure", info, false);
 
 		pthread_setaffinity_np(pthread_self(), sizeof(cpu_set_t), &__default_cpuset);
 		pthread_mutex_unlock(&__io_control_op_mutex);
@@ -779,7 +787,48 @@ void io_control::register_async_procedure(	const char* name, ASYNC_INIT proc_ini
 	}
 }
 
-void io_control::static_c_async_regist_event(void* handle, error_classification_t cls, int32_t code, const char* source, const char* msg) noexcept
+void io_control::register_daemon_procedure(	const std::string& name, DAEMON_INIT proc_init, DAEMON_PROCEDURE proc_body, DAEMON_CLEAN proc_clean,
+								const async_proc_io_registry &in, const async_proc_io_registry &out,
+								uint32_t expected_execution_ms, int32_t priority)
+{
+	auto info = fmt::format("name={}, expected_execution_ms={}, priority={}, ...", name, expected_execution_ms, priority);
+
+	pthread_mutex_lock(&__io_control_op_mutex);
+	pthread_setaffinity_np(pthread_self(), sizeof(cpu_set_t), &__others_cpuset);
+	try
+	{
+		if(__io_control_running)
+		{
+			throw orbment_ex(error_classification_t::orbment, IOCTRL_IO_CONTROL_IS_RUNNING);
+		}
+		if(priority >= __io_scan_task_configuration.task_posix_priority)
+		{
+			auto temp = fmt::format("register_daemon_procedure(name={}, priority={}, ...) The priority of daemon_procedure cannot be higher than or equal to that of synchronous IO scanning({}).",
+					name, priority, __io_scan_task_configuration.task_posix_priority);
+			throw orbment_ex(error_classification_t::orbment, IOCTRL_DAEMON_PROC_INVALID_PRIORITY, temp);
+		}
+		if(_daemon_procedures.find(name) != _daemon_procedures.end())
+		{
+			auto temp = fmt::format("register_daemon_procedure(name={}, ...)", name);
+			throw orbment_ex(error_classification_t::orbment, IOCTRL_DAEMON_PROC_NAME_CONFLICT, temp);
+		}
+		std::unique_ptr<daemon_procedure> demon = std::make_unique<daemon_procedure>(__pdo_manager_ptr, name, proc_init, proc_body, proc_clean, in, out, expected_execution_ms, priority);
+		_daemon_procedures[name] = std::move(demon);
+
+		__logger->sync_regist_event(error_classification_t::orbment, 0, "io_control register_daemon_procedure", info, false);
+
+		pthread_setaffinity_np(pthread_self(), sizeof(cpu_set_t), &__default_cpuset);
+		pthread_mutex_unlock(&__io_control_op_mutex);
+	}
+	catch(...)
+	{
+		pthread_setaffinity_np(pthread_self(), sizeof(cpu_set_t), &__default_cpuset);
+		pthread_mutex_unlock(&__io_control_op_mutex);
+		throw;
+	}
+}
+
+void io_control::static_c_async_regist_event(void* handle, error_classification_t cls, int32_t code, const std::string_view source, const std::string_view msg) noexcept
 {
 	((io_control*)handle)->__logger->async_regist_event(cls, code, source, msg, false);
 }
@@ -1001,6 +1050,10 @@ void io_control::_do_process_control(uint32_t us, uint32_t ms, uint32_t cycles, 
 	{
 		p.second->operate(us, ms, cycles, period_smp, period_max, period_min);
 	}
+	for(auto &p: _daemon_procedures)
+	{
+		p.second->operate();
+	}
 	__pdo_manager_ptr->export_tx_pdo(us, ms, period_smp, period_max, period_min, duty_smp, duty_max, duty_min, __rcp_engine);
 	__pdo_manager_ptr->apply_intlks();
 
@@ -1029,25 +1082,25 @@ void* io_control::__io_scan_routine(void *param)
 	catch(mxrl_api_ex &e)
 	{
 		pHost->__task_info_item_for_ioscan.error_code = e.integrated_errorno();
-		pHost->__logger->sync_regist_event(e.classification(), e.errorno(), "io_scan_routine-init", e.what(), false);
+		pHost->__logger->sync_regist_event(e.classification(), e.errorno(), "io_scan_routine-init", e.what(), true);
 	}
 	catch(orbment_ex &e)
 	{
 		pHost->__task_info_item_for_ioscan.error_code = e.integrated_errorno();
 		pHost->_do_io_safe_state(nullptr);
-		pHost->__logger->sync_regist_event(e.classification(), e.errorno(), "io_scan_routine-init", e.what(), false);
+		pHost->__logger->sync_regist_event(e.classification(), e.errorno(), "io_scan_routine-init", e.what(), true);
 	}
 	catch(std::exception &e)
 	{
 		pHost->__task_info_item_for_ioscan.error_code = orbment_ex::make_integrated_errorno(error_classification_t::crt, ORBMENT_UNKNOWN_ERROR);
 		pHost->_do_io_safe_state(nullptr);
-		pHost->__logger->sync_regist_event(error_classification_t::crt, ORBMENT_UNKNOWN_ERROR, "io_scan_routine-init", e.what(), false);
+		pHost->__logger->sync_regist_event(error_classification_t::crt, ORBMENT_UNKNOWN_ERROR, "io_scan_routine-init", e.what(), true);
 	}
 	catch(...)
 	{
 		pHost->__task_info_item_for_ioscan.error_code = orbment_ex::make_integrated_errorno(error_classification_t::others, ORBMENT_UNKNOWN_ERROR);;
 		pHost->_do_io_safe_state(nullptr);
-		pHost->__logger->sync_regist_event(error_classification_t::others, ORBMENT_UNKNOWN_ERROR, "io_scan_routine-init", "An unknown exception has occurred.", false);
+		pHost->__logger->sync_regist_event(error_classification_t::others, ORBMENT_UNKNOWN_ERROR, "io_scan_routine-init", "An unknown exception has occurred.", true);
 	}
 	pHost->__dl_task_info_ptr->device_write(orb_dlink::MAKE_TASK_INFO_ADDR(pHost->__task_info_item_for_ioscan.index),
 			sizeof(orb_dlink::SEGMENT_TASK_INFO_ITEM_T), (uint8_t*)&(pHost->__task_info_item_for_ioscan));
@@ -1151,19 +1204,19 @@ void* io_control::__io_scan_routine(void *param)
 			{
 				pHost->__task_info_item_for_ioscan.error_code = e.integrated_errorno();
 				pHost->_do_io_safe_state(nullptr);
-				pHost->__logger->sync_regist_event(e.classification(), e.errorno(), "io_scan_routine-loop", e.what(), false);
+				pHost->__logger->sync_regist_event(e.classification(), e.errorno(), "io_scan_routine-loop", e.what(), true);
 			}
 			catch(std::exception &e)
 			{
 				pHost->__task_info_item_for_ioscan.error_code = orbment_ex::make_integrated_errorno(error_classification_t::crt, ORBMENT_UNKNOWN_ERROR);;
 				pHost->_do_io_safe_state(nullptr);
-				pHost->__logger->sync_regist_event(error_classification_t::crt, ORBMENT_UNKNOWN_ERROR, "io_scan_routine-loop", e.what(), false);
+				pHost->__logger->sync_regist_event(error_classification_t::crt, ORBMENT_UNKNOWN_ERROR, "io_scan_routine-loop", e.what(), true);
 			}
 			catch(...)
 			{
 				pHost->__task_info_item_for_ioscan.error_code = orbment_ex::make_integrated_errorno(error_classification_t::others, ORBMENT_UNKNOWN_ERROR);;
 				pHost->_do_io_safe_state(nullptr);
-				pHost->__logger->sync_regist_event(error_classification_t::others, ORBMENT_UNKNOWN_ERROR, "io_scan_routine-loop", "An unknown exception has occurred.", false);
+				pHost->__logger->sync_regist_event(error_classification_t::others, ORBMENT_UNKNOWN_ERROR, "io_scan_routine-loop", "An unknown exception has occurred.", true);
 			}
 			pHost->__dl_task_info_ptr->device_write(orb_dlink::MAKE_TASK_INFO_ADDR(pHost->__task_info_item_for_ioscan.index),
 					 sizeof(orb_dlink::SEGMENT_TASK_INFO_ITEM), (uint8_t*)&(pHost->__task_info_item_for_ioscan));
@@ -1193,7 +1246,7 @@ void* io_control::__device_control_routine(void *param)
 	catch(mxrl_api_ex &e)
 	{
 		pHost->__task_info_item_for_devctrl.error_code = e.integrated_errorno();
-		pHost->__logger->sync_regist_event(e.classification(), e.errorno(), "deviec_control_routine-init", e.what(), false);
+		pHost->__logger->sync_regist_event(e.classification(), e.errorno(), "deviec_control_routine-init", e.what(), true);
 	}
 
 	siginfo_t si;
@@ -1216,19 +1269,19 @@ void* io_control::__device_control_routine(void *param)
 			{
 				pHost->__task_info_item_for_devctrl.error_code = e.integrated_errorno();
 				pHost->_do_io_safe_state(nullptr);
-				pHost->__logger->sync_regist_event(e.classification(), e.errorno(), "deviec_control_routine-loop", e.what(), false);
+				pHost->__logger->sync_regist_event(e.classification(), e.errorno(), "deviec_control_routine-loop", e.what(), true);
 			}
 			catch(std::exception &e)
 			{
 				pHost->__task_info_item_for_ioscan.error_code = orbment_ex::make_integrated_errorno(error_classification_t::crt, ORBMENT_UNKNOWN_ERROR);;
 				pHost->_do_io_safe_state(nullptr);
-				pHost->__logger->sync_regist_event(error_classification_t::crt, ORBMENT_UNKNOWN_ERROR, "deviec_control_routine-loop", e.what(), false);
+				pHost->__logger->sync_regist_event(error_classification_t::crt, ORBMENT_UNKNOWN_ERROR, "deviec_control_routine-loop", e.what(), true);
 			}
 			catch(...)
 			{
 				pHost->__task_info_item_for_devctrl.error_code = orbment_ex::make_integrated_errorno(error_classification_t::others, ORBMENT_UNKNOWN_ERROR);;
 				pHost->_do_io_safe_state(nullptr);
-				pHost->__logger->sync_regist_event(error_classification_t::others, ORBMENT_UNKNOWN_ERROR, "deviec_control_routine-loop", "An unknown exception has occurred.", false);
+				pHost->__logger->sync_regist_event(error_classification_t::others, ORBMENT_UNKNOWN_ERROR, "deviec_control_routine-loop", "An unknown exception has occurred.", true);
 			}
 
 			pHost->__dl_task_info_ptr->device_write(orb_dlink::MAKE_TASK_INFO_ADDR(pHost->__task_info_item_for_devctrl.index),

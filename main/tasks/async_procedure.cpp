@@ -12,7 +12,7 @@
 
 namespace orb_main
 {
-async_procedure::synchronizer::synchronizer(const std::shared_ptr<pdo_manager> &pdos, const char* name,
+async_procedure::synchronizer::synchronizer(const std::shared_ptr<pdo_manager> &pdos, std::string_view name,
 		const async_proc_io_registry &in, const async_proc_io_registry &out, ASYNC_INIT init, ASYNC_PROCEDURE body, ASYNC_CLEAN clean):
 				__proc_init{init}, __proc_body{body}, __proc_clean{clean}
 {
@@ -224,7 +224,7 @@ async_procedure::master_loopback_value_t async_procedure::synchronizer::slave_dr
 }
 
 
-async_procedure::async_procedure(	const std::shared_ptr<pdo_manager> &pdos, const char* name, ASYNC_INIT proc_init, ASYNC_PROCEDURE proc_body,  ASYNC_CLEAN proc_clean,
+async_procedure::async_procedure(	const std::shared_ptr<pdo_manager> &pdos, const std::string& name, ASYNC_INIT proc_init, ASYNC_PROCEDURE proc_body,  ASYNC_CLEAN proc_clean,
 									const async_proc_io_registry &in, const async_proc_io_registry &out,
 									uint32_t expected_sync_cycles, int32_t priority):
 									name{name}, __synchronizer{pdos, name, in, out, proc_init, proc_body, proc_clean}, __expected_sync_cycles{expected_sync_cycles}
@@ -240,7 +240,7 @@ async_procedure::async_procedure(	const std::shared_ptr<pdo_manager> &pdos, cons
 	auto ret = orb_utility::__pthread_create__(&__async_proc_handle, &tattr, __async_proc_routine, this);
 	pthread_attr_destroy(&tattr);
 	if(ret == 0)
-		pthread_setname_np(__async_proc_handle, name);
+		pthread_setname_np(__async_proc_handle, name.c_str());
 	else
 	{
 		auto temp = fmt::format("Fail to create async_proc_routine task for <{}>.", name);

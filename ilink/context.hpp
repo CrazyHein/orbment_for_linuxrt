@@ -17,7 +17,7 @@ namespace orb_ilink
 {
 typedef uint8_t* (*search_object)(void* handle, uint32_t idx, orb_main::PDO_AREA_T &area, orb_main::PDO_INDEX_T &pdo_idx);
 typedef const std::vector<bool>& (*get_intlk_states)(void* handle);
-typedef void (*trace)(void* handle, error_classification_t cls, int32_t code, const char* source, const char* msg);
+typedef void (*trace)(void* handle, error_classification_t cls, int32_t code, std::string_view source, std::string_view msg);
 
 class context
 {
@@ -25,7 +25,7 @@ public:
 	context(void *controller, trace tracer, void *manager, search_object searcher, get_intlk_states getter);
 	uint8_t* do_search_object(uint32_t idx, orb_main::PDO_AREA_T &area, orb_main::PDO_INDEX_T &pdo_idx);
 	const std::vector<bool>& do_get_intlk_states();
-	void do_trace(error_classification_t cls, int32_t code, const char* source, const char* msg);
+	void do_trace(error_classification_t cls, int32_t code, std::string_view source, std::string_view msg);
 
 	static constexpr size_t user_variables_capacity = 1000;
 	double user_variables[user_variables_capacity]{};

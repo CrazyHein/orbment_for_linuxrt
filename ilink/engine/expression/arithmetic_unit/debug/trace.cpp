@@ -29,7 +29,7 @@ double TRACE::value() const noexcept
 {
 	try
 	{
-		__ctx.do_trace(error_classification_t::orbment, 0x00000000, "rcp_trace", fmt::format("{}", fmt::join(_params.begin(), _params.end(), ", ")).c_str());
+		__ctx.do_trace(error_classification_t::orbment, 0x00000000, "rcp_trace", fmt::format("{}", fmt::join(_params.begin(), _params.end(), ", ")));
 		return 1.0;
 	}
 	catch(...)
@@ -52,7 +52,7 @@ double CTRACE::value() const noexcept
 	{
 		if(_params[0]->value() != 0)
 		{
-			__ctx.do_trace(error_classification_t::orbment, 0x00000000, "rcp_trace", fmt::format("{}", fmt::join(_params.begin() + 1, _params.end(), ", ")).c_str());
+			__ctx.do_trace(error_classification_t::orbment, 0x00000000, "rcp_trace", fmt::format("{}", fmt::join(_params.begin() + 1, _params.end(), ", ")));
 			return 1.0;
 		}
 		return 0.0;

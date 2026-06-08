@@ -56,11 +56,15 @@ typedef void (*USER_IO_PRE_PROCESS)(uint32_t us, uint32_t ms, uint32_t cycles, u
 typedef void (*USER_IO_PROCESS)(uint32_t us, uint32_t ms, uint32_t cycles, uint32_t period_smp, uint32_t period_max,uint32_t period_min);
 
 typedef void (*ASYNC_PROCEDURE)(uint32_t us, uint32_t ms, uint32_t cycles, uint32_t num_of_invokes,
-								uint32_t period_smp, uint32_t period_max,uint32_t period_min,
+								uint32_t period_smp, uint32_t period_max, uint32_t period_min,
 								const async_proc_parameters &in, const async_proc_parameters &out) noexcept;
 
 typedef void (*ASYNC_INIT)(const async_proc_parameters &in, const async_proc_parameters &out);
 typedef void (*ASYNC_CLEAN)() noexcept;
+
+typedef void (*DAEMON_PROCEDURE)(const async_proc_parameters &in, const async_proc_parameters &out) noexcept;
+typedef void (*DAEMON_INIT)(const async_proc_parameters &in, const async_proc_parameters &out);
+typedef void (*DAEMON_CLEAN)() noexcept;
 
 typedef struct async_proc_configuration
 {
@@ -74,6 +78,18 @@ typedef struct async_proc_configuration
 	std::optional<uint32_t> expected_sync_ms;
 	int32_t priority;
 }async_proc_configuration_t;
+
+typedef struct daemon_proc_configuration
+{
+	std::string name;
+	DAEMON_INIT proc_init;
+	DAEMON_PROCEDURE proc_body;
+	DAEMON_CLEAN proc_clean;
+	async_proc_io_registry in;
+	async_proc_io_registry out;
+	uint32_t expected_execution_ms;
+	int32_t priority;
+}daemon_proc_configuration_t;
 }
 
 

@@ -121,7 +121,7 @@ pdo_manager::pdo_manager(const char* variable_catalogue, const char* io_list, OR
 			auto temp = fmt::format("daq_data_queue(tx_diag_size={}, tx_bit_size={}, tx_blk_size={}, rx_ctl_size={}, rx_bit_size={}, rx_blk_size={}, frame_capacity={}) has been built.",
 					__tx_diagnostic_area->actual_size_in_word, __tx_bit_area->actual_size_in_word, __tx_block_area->actual_size_in_word,
 					__rx_control_area->actual_size_in_word, __rx_bit_area->actual_size_in_word,  __rx_block_area->actual_size_in_word, frames);
-			logger_ptr->async_regist_event(error_classification_t::orbment, 0, "pdo_manager constructor", temp.c_str(), false);
+			logger_ptr->async_regist_event(error_classification_t::orbment, 0, "pdo_manager constructor", temp, false);
 
 			__daq_server = std::make_unique<daq_server>(nullptr, daq_service_port, __daq_data_queue, __variable_catalogue_file_md5_hash, __io_list_file_md5_hash,
 					daq_listen_priority, daq_worker_priority, daq_recv_timeout, daq_send_timeout,
@@ -130,7 +130,7 @@ pdo_manager::pdo_manager(const char* variable_catalogue, const char* io_list, OR
 
 			temp = fmt::format("daq_server(port={}, listen_priority={}, worker_priority={}, recv_timeout={}, send_timeout={}) has been built and started.",
 					daq_service_port, daq_listen_priority, daq_worker_priority, daq_recv_timeout, daq_send_timeout);
-			logger_ptr->async_regist_event(error_classification_t::orbment, 0, "pdo_manager constructor", temp.c_str(), false);
+			logger_ptr->async_regist_event(error_classification_t::orbment, 0, "pdo_manager constructor", temp, false);
 		}
 
 

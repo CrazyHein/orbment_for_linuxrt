@@ -56,6 +56,7 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 															orb_main::USER_IO_PRE_PROCESS io_pre_process,
 															orb_main::USER_IO_PROCESS io_process,
 															const std::vector<orb_main::async_proc_configuration_t>* async_procedures,
+															const std::vector<orb_main::daemon_proc_configuration_t>* daemon_procedures,
 															const char* eth0, const char* eth1,
 															const char* param,
 															const char* lic,
@@ -80,8 +81,10 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 
 		logger = std::make_shared<orb_main::spdlog_logger>(log, 1024*1024, 10, parameters->logger_configuration.async_message_queue_depth);
 
+		logger->start_loading(nullptr);
+
 		auto temp = fmt::format("orbment-runtime version: {}.{} build id: {:08x}", ORBMENT_MAIN_VERSION, ORBMENT_SUB_VERSION, ORBMENT_BUILD_DATE);
-		logger->async_regist_event(error_classification_t::orbment, 0, "start_orbment_routine", temp.c_str(), false);
+		logger->async_regist_event(error_classification_t::orbment, 0, "start_orbment_routine", temp, false);
 
 		r_driver_initialize(10, 2);
 		r_driver_cleanup();
@@ -99,7 +102,15 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 								+ (*p.expected_sync_ms % parameters->io_scan_task_configuration.task_period_in_ms == 0 ? 0 : 1);
 				else
 					period = p.expected_sync_cycles;
-				ctrl->register_async_procedure(p.name.c_str(), p.proc_init, p.proc_body, p.proc_clean, p.in, p.out, period, p.priority);
+				ctrl->register_async_procedure(p.name, p.proc_init, p.proc_body, p.proc_clean, p.in, p.out, period, p.priority);
+			}
+		}
+
+		if(daemon_procedures != nullptr)
+		{
+			for(auto& p : *daemon_procedures)
+			{
+				ctrl->register_daemon_procedure(p.name, p.proc_init, p.proc_body, p.proc_clean, p.in, p.out, p.expected_execution_ms, p.priority);
 			}
 		}
 
@@ -107,19 +118,22 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 
 		logger->sync_regist_event(error_classification_t::orbment, ORBMENT_OK, "start_orbment_routine", "Runtime initialization successfully completed.", false);
 
+		logger->finish_loading(nullptr);
 		return ctrl;
 	}
 	catch(orbment_ex &e)
 	{
 		if(logger != nullptr)
 		{
-			logger->sync_regist_event(e.classification(), e.errorno(), "start_orbment_routine", e.what(), false);
+			logger->sync_regist_event(e.classification(), e.errorno(), "start_orbment_routine", e.what(), true);
 			logger->sync_regist_event(error_classification_t::orbment, ORBMENT_OK, "start_orbment_routine", "Fatal error occurred, runtime is shutting down.", false);
 		}
 		else
 		{
 			planb->critical("[{0:04x}|{1:08x}] {2} -> {3}", (uint16_t)e.classification(), e.errorno(), "start_orbment_routine", e.what());
 			planb->critical("[{0:04x}|{1:08x}] {2} -> {3}", (uint16_t)error_classification_t::orbment, ORBMENT_OK, "start_orbment_routine", "Fatal error occurred, runtime is shutting down.");
+
+			//led control
 		}
 		throw;
 	}
@@ -127,13 +141,15 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 	{
 		if(logger != nullptr)
 		{
-			logger->sync_regist_event(error_classification_t::crt, ORBMENT_UNKNOWN_ERROR, "start_orbment_routine", e.what(), false);
+			logger->sync_regist_event(error_classification_t::crt, ORBMENT_UNKNOWN_ERROR, "start_orbment_routine", e.what(), true);
 			logger->sync_regist_event(error_classification_t::orbment, ORBMENT_OK, "start_orbment_routine", "Fatal error occurred, runtime is shutting down.", false);
 		}
 		else
 		{
 			planb->critical("[{0:04x}|{1:08x}] {2} -> {3}", (uint16_t)error_classification_t::crt, ORBMENT_UNKNOWN_ERROR, "start_orbment_routine", e.what());
 			planb->critical("[{0:04x}|{1:08x}] {2} -> {3}", (uint16_t)error_classification_t::orbment, ORBMENT_OK, "start_orbment_routine", "Fatal error occurred, runtime is shutting down.");
+
+			//led control
 		}
 		throw;
 	}
@@ -141,13 +157,15 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 	{
 		if(logger != nullptr)
 		{
-			logger->sync_regist_event(error_classification_t::others, ORBMENT_UNKNOWN_ERROR, "start_orbment_routine", "An unknown exception has occurred.", false);
+			logger->sync_regist_event(error_classification_t::others, ORBMENT_UNKNOWN_ERROR, "start_orbment_routine", "An unknown exception has occurred.", true);
 			logger->sync_regist_event(error_classification_t::orbment, ORBMENT_OK, "start_orbment_routine", "Fatal error occurred, runtime is shutting down.", false);
 		}
 		else
 		{
 			planb->critical("[{0:04x}|{1:08x}] {2} -> {3}", (uint16_t)error_classification_t::others, ORBMENT_UNKNOWN_ERROR, "start_orbment_routine", "An unknown exception has occurred.");
 			planb->critical("[{0:04x}|{1:08x}] {2} -> {3}", (uint16_t)error_classification_t::orbment, ORBMENT_OK, "start_orbment_routine", "Fatal error occurred, runtime is shutting down.");
+
+			//led control
 		}
 		throw;
 	}

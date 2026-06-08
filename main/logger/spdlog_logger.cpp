@@ -40,7 +40,7 @@ spdlog_logger::~spdlog_logger(){
 	spdlog::shutdown();
 }
 
-void spdlog_logger::sync_regist_event (error_classification_t cls, int32_t code, const char* source, const char* msg, bool alert) noexcept
+void spdlog_logger::sync_regist_event (error_classification_t cls, int32_t code, std::string_view source, std::string_view msg, bool alert) noexcept
 {
 	try
 	{
@@ -51,9 +51,11 @@ void spdlog_logger::sync_regist_event (error_classification_t cls, int32_t code,
 	{
 
 	}
+	if(alert && __alert.load(std::memory_order_relaxed) == false)
+		__alert.store(true, std::memory_order_relaxed);
 }
 
-void spdlog_logger::async_regist_event (error_classification_t cls, int32_t code, const char* source, const char* msg, bool alert) noexcept
+void spdlog_logger::async_regist_event (error_classification_t cls, int32_t code, std::string_view source, std::string_view msg, bool alert) noexcept
 {
 	try
 	{
@@ -63,6 +65,8 @@ void spdlog_logger::async_regist_event (error_classification_t cls, int32_t code
 	{
 
 	}
+	if(alert && __alert.load(std::memory_order_relaxed) == false)
+		__alert.store(true, std::memory_order_relaxed);
 }
 void spdlog_logger::flush(void*) noexcept
 {
@@ -78,13 +82,18 @@ void spdlog_logger::flush(void*) noexcept
 
 void spdlog_logger::start_loading (void*) noexcept
 {
+	if(__alert.load(std::memory_order_relaxed) == false)
+	{
 
-
+	}
 }
 
 void spdlog_logger::finish_loading (void*) noexcept
 {
+	if(__alert.load(std::memory_order_relaxed) == false)
+	{
 
+	}
 }
 std::string spdlog_logger::name() const noexcept
 {

@@ -54,7 +54,15 @@ void read_light_intensity(uint32_t us, uint32_t ms, uint32_t cycles, uint32_t nu
 //	}
 }
 
-
+void daemon_procedure_demo(const orb_main::async_proc_parameters &in, const orb_main::async_proc_parameters &out) noexcept
+{
+	static uint32_t c = 0;
+	if(out.size() > 0 && std::get<0>(out[0]).variable_data_type == orb_main::DEVICE_SIDE_DATA_TYPE_T::UINT)
+	{
+		memcpy(std::get<2>(out[0]).get(), &c, 4);
+		c++;
+	}
+}
 
 void init(	const std::shared_ptr<orb_main::local_device_vector> &locals_ptr,
 			const std::shared_ptr<orb_dlink::sys_info> &sys_info_ptr, const std::shared_ptr<orb_dlink::task_info> &task_info_ptr, const std::shared_ptr<orb_dlink::user_io> &user_io_ptr,
@@ -100,7 +108,25 @@ int main(int argc, char *argv[])
 			0, 1000, 20
 		};
 		async_procedure_configurations.push_back(cfg);
-		auto ctrl = start_orbment_routine(init, nullptr, nullptr, nullptr, &async_procedure_configurations);
+
+		std::vector<orb_main::daemon_proc_configuration_t> daemon_procedure_configurations;
+		orb_main::async_proc_io_registry in2;
+		orb_main::async_proc_io_registry out2{
+			{
+				orb_main::PDO_AREA_T::TX_BLOCK,
+				orb_main::DEVICE_SIDE_DATA_TYPE_T::UINT,
+				"Asynchronous updated value"
+			},
+		};
+		orb_main::daemon_proc_configuration_t cfg2 {"daemon",
+					nullptr,
+					daemon_procedure_demo,
+					nullptr,
+					std::move(in2), std::move(out2), 2000, 20};
+		daemon_procedure_configurations.push_back(cfg2);
+
+
+		auto ctrl = start_orbment_routine(init, nullptr, nullptr, nullptr, &async_procedure_configurations, &daemon_procedure_configurations);
 //		auto ctrl = start_orbment_routine(init, nullptr, nullptr, nullptr, nullptr);
 		sleep(3600);
 	}

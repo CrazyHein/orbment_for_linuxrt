@@ -57,7 +57,7 @@ struct synchronizer
 	ASYNC_PROCEDURE __proc_body{nullptr};
 	ASYNC_CLEAN __proc_clean{nullptr};
 
-	synchronizer(const std::shared_ptr<pdo_manager> &pdos, const char* name,
+	synchronizer(const std::shared_ptr<pdo_manager> &pdos, std::string_view name,
 			const async_proc_io_registry &in, const async_proc_io_registry &out, ASYNC_INIT init, ASYNC_PROCEDURE body, ASYNC_CLEAN clean);
 	~synchronizer();
 	void __clean();
@@ -72,7 +72,7 @@ struct synchronizer
 };
 public:
 	async_procedure(const std::shared_ptr<pdo_manager> &pdos,
-			const char* name, ASYNC_INIT proc_init, ASYNC_PROCEDURE proc_body,  ASYNC_CLEAN proc_clean,
+			const std::string& name, ASYNC_INIT proc_init, ASYNC_PROCEDURE proc_body,  ASYNC_CLEAN proc_clean,
 			const async_proc_io_registry &in, const async_proc_io_registry &out,
 			uint32_t expected_sync_cycles, int32_t priority);
 	virtual ~async_procedure();

@@ -79,7 +79,7 @@ const std::vector<bool>& context::do_get_intlk_states()
 	return __intlk_states_getter(__object_manager);
 }
 
-void context::do_trace(error_classification_t cls, int32_t code, const char* source, const char* msg)
+void context::do_trace(error_classification_t cls, int32_t code, std::string_view source, std::string_view msg)
 {
 	if(__tracer == nullptr || __controller == nullptr)
 		throw orbment_ex(error_classification_t::orbment, ILINK_TRACER_IS_NULLPTR);
