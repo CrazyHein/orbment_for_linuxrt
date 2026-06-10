@@ -1,0 +1,103 @@
+/*
+ * driver.hpp
+ *
+ *  Created on: 2026年6月10日
+ *      Author: r2h
+ */
+
+#ifndef UTILITY_DRIVER_DRIVER_HPP_
+#define UTILITY_DRIVER_DRIVER_HPP_
+
+#include <unistd.h>
+#include <string.h>
+
+#ifdef MXRL
+
+#include <mxrl.h>
+#include <mxrl_cn.h>
+
+#endif
+
+#include "../../common/error_code.hpp"
+#include "../../common/exception.hpp"
+
+using namespace orb_common;
+
+namespace orb_utility
+{
+
+typedef enum class USER_LED_STATUS : uint16_t
+{
+#ifdef MXRL
+	OFF = MXR_USER_LED_OFF,
+	ON = MXR_USER_LED_ON,
+	SLOW_BLINK = MXR_USER_LED_SLOW_BLINK,
+	FAST_BLINK = MXR_USER_LED_FAST_BLINK
+#endif
+}USER_LED_STATUS_T;
+
+
+
+inline void driver_initialize(){
+#ifdef MXRL
+	auto ret = MXRL_LibInit();
+	if(ret != 0)
+		throw mxrl_api_ex(ret, "MXRL_LibInit returns an error code.");
+#endif
+}
+
+inline void driver_initialize_with_retry(int32_t retry, uint32_t slp){
+#ifdef MXRL
+	int32_t ret = 0;
+	int32_t i = 0;
+	while(true)
+	{
+		ret = MXRL_LibInit();
+		if(ret == 0)
+			break;
+		else
+		{
+			if(i++ == retry)
+				break;
+			else
+				sleep(slp);
+		}
+	}
+	if(ret != 0)
+		throw mxrl_api_ex(ret, "MXRL_LibInit returns an error code.");
+#endif
+}
+
+inline void driver_cleanup() noexcept{
+#ifdef MXRL
+	MXRL_LibCleanup();
+#endif
+}
+
+inline void set_user_led_status(USER_LED_STATUS_T status){
+#ifdef MXRL
+	auto ret = MXRL_CN_SetLEDStatus(0, (uint16_t)status);
+	if(ret != 0)
+		throw mxrl_api_ex(ret, "MXRL_CN_SetLEDStatus returns an error code.");
+#endif
+}
+
+inline void get_serial_no(char* buf, size_t buf_size){
+#ifdef MXRL
+	auto ret = MXRL_CN_GetSerialNo((uint8_t*)buf, buf_size);
+	if(ret != 0)
+		throw mxrl_api_ex(ret, "MXRL_CN_GetSerialNo returns an error code.");
+#else
+	memset(buf, '0', buf_size);
+#endif
+}
+
+
+
+}
+
+
+
+
+
+#endif /* UTILITY_DRIVER_DRIVER_HPP_ */

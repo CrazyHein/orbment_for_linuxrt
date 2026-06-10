@@ -27,6 +27,7 @@ public:
 	virtual void flush(void*) noexcept;
 	virtual void start_loading (void*) noexcept;
 	virtual void finish_loading (void*) noexcept;
+	virtual void reset_state (void*) noexcept;
 	virtual std::string name() const noexcept;
 
 private:

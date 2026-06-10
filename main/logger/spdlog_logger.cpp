@@ -4,6 +4,7 @@
  *  Created on: 2026年2月10日
  *      Author: r2h
  */
+#include <driver/driver.hpp>
 #include <tools/tools.hpp>
 
 #include "spdlog_logger.hpp"
@@ -52,7 +53,10 @@ void spdlog_logger::sync_regist_event (error_classification_t cls, int32_t code,
 
 	}
 	if(alert && __alert.load(std::memory_order_relaxed) == false)
+	{
 		__alert.store(true, std::memory_order_relaxed);
+		orb_utility::set_user_led_status(orb_utility::USER_LED_STATUS_T::FAST_BLINK);
+	}
 }
 
 void spdlog_logger::async_regist_event (error_classification_t cls, int32_t code, std::string_view source, std::string_view msg, bool alert) noexcept
@@ -66,7 +70,10 @@ void spdlog_logger::async_regist_event (error_classification_t cls, int32_t code
 
 	}
 	if(alert && __alert.load(std::memory_order_relaxed) == false)
+	{
 		__alert.store(true, std::memory_order_relaxed);
+		orb_utility::set_user_led_status(orb_utility::USER_LED_STATUS_T::FAST_BLINK);
+	}
 }
 void spdlog_logger::flush(void*) noexcept
 {
@@ -84,7 +91,7 @@ void spdlog_logger::start_loading (void*) noexcept
 {
 	if(__alert.load(std::memory_order_relaxed) == false)
 	{
-
+		orb_utility::set_user_led_status(orb_utility::USER_LED_STATUS_T::SLOW_BLINK);
 	}
 }
 
@@ -92,9 +99,15 @@ void spdlog_logger::finish_loading (void*) noexcept
 {
 	if(__alert.load(std::memory_order_relaxed) == false)
 	{
-
+		orb_utility::set_user_led_status(orb_utility::USER_LED_STATUS_T::ON);
 	}
 }
+
+void spdlog_logger::reset_state (void*) noexcept
+{
+	orb_utility::set_user_led_status(orb_utility::USER_LED_STATUS_T::OFF);
+}
+
 std::string spdlog_logger::name() const noexcept
 {
 	return __log_name;

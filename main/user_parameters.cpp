@@ -6,6 +6,8 @@
  */
 #include <set>
 
+#include <driver/driver.hpp>
+
 #include <socket/socket.hpp>
 #include <encryption/rsa2048/keys.h>
 #include "user_parameters.hpp"
@@ -224,9 +226,7 @@ void startup_parameters::__init_file_hash(const char* file_path)
 void startup_parameters::__init_authorization_code(const char* eth0, const char* eth1, const char* lic_path)
 {
 	char devSerialNo[SERIAL_NO_LENGTH] = {0};
-#ifdef EVALUATION
-	memset(devSerialNo, '0', sizeof(devSerialNo));
-#endif
+	orb_utility::get_serial_no(devSerialNo, SERIAL_NO_LENGTH);
 //	uint8_t devPHY[12] = {0};
 	orb_utility::PHY_ADDR phy0;
 	orb_utility::PHY_ADDR phy1;

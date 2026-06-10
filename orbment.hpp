@@ -11,6 +11,8 @@
 #include <vector>
 #include <signal.h>
 
+#include <driver/driver.hpp>
+
 #include "./main/user_parameters.hpp"
 #include "./main/tasks/io_control_def.hpp"
 #include "./main/tasks/io_control.hpp"
@@ -31,8 +33,6 @@ namespace orbment
 extern "C"
 {
 
-void r_driver_initialize(int32_t retry = 5, uint32_t slp = 1);
-void r_driver_cleanup() noexcept;
 void block_signal(const std::vector<int32_t> &signals_ids) noexcept;
 
 std::shared_ptr<orb_parameters::startup_parameters> load_startup_parameters(const char* eth0 = "eth0", const char* eth1 = "eth1",
@@ -80,6 +80,7 @@ inline bool bit_status(uint8_t* ptr, const orb_main::PDO_INDEX_T &idx)
 	return (uint8_t)((*ptr) & (1 << pos)) != 0;
 }
 
+#ifdef MXRL
 std::shared_ptr<orb_devices::r_xy_device> RX10(uint32_t base);
 std::shared_ptr<orb_devices::r_xy_device> RX40C7(uint32_t base);
 std::shared_ptr<orb_devices::r_xy_device> RX41C4(uint32_t base);
@@ -116,6 +117,8 @@ std::shared_ptr<orb_devices::r_tc_device> R60TCTRT2TT2(uint32_t base);
 
 std::shared_ptr<orb_devices::r_ec92_device> RJ71EC92_1(uint32_t base, uint32_t timeout);
 std::shared_ptr<orb_devices::r_ec92_device> RJ71EC92_2(uint32_t base, const std::vector<orb_devices::R_EC92_SLAVE_INDEX_INFO_T>& index);
+
+#endif
 
 std::shared_ptr<orb_peripheral::cip_assembly_io> CIP_MESSAGE_IO(const orb_utility::IPv4_STRING ip, uint16_t port, int32_t sync_priority, int32_t sig_idx,
 		int32_t timeout, int32_t interval, uint16_t input_Length, uint16_t output_length);

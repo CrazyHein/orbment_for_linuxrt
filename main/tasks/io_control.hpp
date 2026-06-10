@@ -125,9 +125,9 @@ private:
 	cpu_set_t												__default_cpuset;
 
 	void __clean() noexcept;
-	void __r_driver_initialize();
-	void __r_driver_cleanup() noexcept;
-	bool __mxr_driver_ready{};
+	void __driver_initialize();
+	void __driver_cleanup() noexcept;
+	inline static thread_local bool __driver_ready{false};
 
 protected:
 	LOCAL_DEVICE_INIT _local_dev_init_routine{};

@@ -9,7 +9,7 @@
 #include <signal.h>
 #include <limits>
 
-#include <mxrl.h>
+#include <driver/driver.hpp>
 #include <tools/tools.hpp>
 
 #include "io_control.hpp"
@@ -163,14 +163,13 @@ io_control::io_control(const startup_parameters &param, const char* variable_cat
 		__local_process_in_vector.reserve(param.local_modules.size() + param.remote_modules.size());
 		__local_process_out_vector.reserve(param.local_modules.size() + param.remote_modules.size());
 
-		__r_driver_initialize();
-
 		for(auto& local: param.local_modules)
 		{
 			std::shared_ptr<orb_devices::r_base_device> dev{nullptr};
 			std::shared_ptr<device_io_helper> helper{nullptr};
 			switch(local->r_id)
 			{
+#ifdef MXRL
 			case R_MODEL_T::RX10:
 				dev = orb_devices::r_xy_device::RX10(local->r_addr);
 				localprocessin = new(std::align_val_t{__io_image_align}) uint8_t[sizeof(R_XY_DEVICE_PROCESS_IN_DATA)]{};
@@ -369,6 +368,7 @@ io_control::io_control(const startup_parameters &param, const char* variable_cat
 				localprocessout = new(std::align_val_t{__io_image_align}) uint8_t[sizeof(R_EC92_DEVICE_PROCESS_OUT_DATA_T)]{};
 				helper = std::make_shared<r_ec92_device_helper>(std::static_pointer_cast<orb_devices::r_ec92_device>(dev), (R_EC92_DEVICE_PROCESS_IN_DATA_T*)localprocessin);
 				break;
+#endif
 			default:
 				temp = fmt::format("local device: 0x{:04x}@0x{:04x}", (uint16_t)local->r_id, local->r_addr);
 				throw orbment_ex(error_classification_t::orbment, IOCTRL_UNKNOWN_LOCAL_MODEL, temp);
@@ -386,8 +386,6 @@ io_control::io_control(const startup_parameters &param, const char* variable_cat
 			temp = fmt::format("Build local device: 0x{:04x}@0x{:04x}[{:08x}]", (uint16_t)local->r_id, local->r_addr, local->r_sw);
 			__logger->async_regist_event(error_classification_t::orbment, 0, "io_control constructor", temp, false);
 		}
-
-		__r_driver_cleanup();
 
 		for(auto& remote: param.remote_modules)
 		{
@@ -493,8 +491,6 @@ io_control::io_control(const startup_parameters &param, const char* variable_cat
 	}
 	catch(...)
 	{
-		__r_driver_cleanup();
-
 		if(localprocessin)
 			delete[] localprocessin;
 		if(localprocessout)
@@ -533,6 +529,8 @@ io_control::~io_control()
 	_daemon_procedures.clear();
 
 	__clean();
+
+	__logger->sync_regist_event(error_classification_t::orbment, 0, "io_control destructor", "End of io_control destructor.", false);
 }
 
 void io_control::__clean() noexcept
@@ -550,20 +548,18 @@ void io_control::__clean() noexcept
 	pthread_mutex_destroy(&__io_control_op_mutex);
 }
 
-void io_control::__r_driver_initialize()
+void io_control::__driver_initialize()
 {
-	auto ret = MXRL_LibInit();
-	if(ret != 0)
-		throw mxrl_api_ex(ret, "MXRL_LibInit returns an error code.");
-	__mxr_driver_ready = true;
+	orb_utility::driver_initialize();
+	__driver_ready = true;
 }
 
-void io_control::__r_driver_cleanup() noexcept
+void io_control::__driver_cleanup() noexcept
 {
-	if(__mxr_driver_ready)
+	if(__driver_ready)
 	{
-		MXRL_LibCleanup();
-		__mxr_driver_ready = false;
+		orb_utility::driver_cleanup();
+		__driver_ready = false;
 	}
 }
 
@@ -1065,12 +1061,10 @@ void* io_control::__io_scan_routine(void *param)
 {
 	io_control *pHost = (io_control*)param;
 	pthread_setaffinity_np(pthread_self(), sizeof(cpu_set_t), &pHost->__io_scan_cpuset);
-	int32_t mxrlReady{};
+
 	try
 	{
-		mxrlReady = MXRL_LibInit();
-		if(mxrlReady != 0)
-			throw mxrl_api_ex(mxrlReady, "MXRL_LibInit returns an error code.");
+		pHost->__driver_initialize();
 		auto pdo_assistant_ptr = std::make_shared<pdo_assistant>(pHost->__pdo_manager_ptr, pthread_self());
 		if(pHost->_local_dev_init_routine != nullptr)
 			pHost->_local_dev_init_routine(pHost->__locals_ptr, pHost->__dl_sys_info_ptr, pHost->__dl_task_info_ptr, pHost->__dl_user_io_ptr, pdo_assistant_ptr, pHost->__dev_registers, pHost->__logger);
@@ -1135,8 +1129,7 @@ void* io_control::__io_scan_routine(void *param)
 			sigwaitinfo(&sync_set, &si);
 		if(pHost->__io_scan_stop_flag.load(std::memory_order_relaxed))
 		{
-			if(mxrlReady == 0)
-				MXRL_LibCleanup();
+			pHost->__driver_cleanup();
 			break;
 		}
 		if(pHost->__task_info_item_for_ioscan.error_code == ORBMENT_OK)
@@ -1236,12 +1229,9 @@ void* io_control::__device_control_routine(void *param)
 	sigemptyset(&sync_set);
 	sigaddset(&sync_set, SIGRTMIN + pHost->__device_control_task_timer_idx);
 
-	int32_t mxrlReady{};
 	try
 	{
-		mxrlReady = MXRL_LibInit();
-		if(mxrlReady != 0)
-			throw mxrl_api_ex(mxrlReady, "MXRL_LibInit returns an error code.");
+		pHost->__driver_initialize();
 	}
 	catch(mxrl_api_ex &e)
 	{
@@ -1255,8 +1245,7 @@ void* io_control::__device_control_routine(void *param)
 		sigwaitinfo(&sync_set, &si);
 		if(pHost->__device_control_stop_flag.load(std::memory_order_relaxed))
 		{
-			if(mxrlReady == 0)
-				MXRL_LibCleanup();
+			pHost->__driver_cleanup();
 			break;
 		}
 		if(pHost->__task_info_item_for_devctrl.error_code == ORBMENT_OK)

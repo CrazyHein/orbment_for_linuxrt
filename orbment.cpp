@@ -4,40 +4,14 @@
  *  Created on: 2026年1月29日
  *      Author: r2h
  */
+#include <driver/driver.hpp>
 #include <spdlog/spdlog.h>
 #include <spdlog/sinks/basic_file_sink.h>
 #include "../main/orbment_constant_def.hpp"
 #include "orbment.hpp"
-#include "mxrl.h"
-
-using namespace orb_devices;
 
 namespace orbment
 {
-void r_driver_initialize(int32_t retry, uint32_t slp){
-	int32_t ret = 0;
-	int32_t i = 0;
-	while(true)
-	{
-		ret = MXRL_LibInit();
-		if(ret == 0)
-			break;
-		else
-		{
-			if(i++ == retry)
-				break;
-			else
-				sleep(slp);
-		}
-	}
-	if(ret != 0)
-		throw mxrl_api_ex(ret, "MXRL_LibInit returns an error code.");
-}
-
-void r_driver_cleanup() noexcept{
-	MXRL_LibCleanup();
-}
-
 void block_signal(const std::vector<int32_t> &signals_ids) noexcept{
 	sigset_t sset;
 	sigemptyset(&sset);
@@ -70,6 +44,9 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 	std::shared_ptr<orb_main::spdlog_logger> logger{nullptr};
 	try
 	{
+		orb_utility::driver_initialize_with_retry(10, 2);
+		orb_utility::set_user_led_status(orb_utility::USER_LED_STATUS_T::OFF);
+
 		auto parameters = load_startup_parameters(eth0, eth1, param, lic);
 
 		std::vector<int> timerIds;
@@ -85,9 +62,6 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 
 		auto temp = fmt::format("orbment-runtime version: {}.{} build id: {:08x}", ORBMENT_MAIN_VERSION, ORBMENT_SUB_VERSION, ORBMENT_BUILD_DATE);
 		logger->async_regist_event(error_classification_t::orbment, 0, "start_orbment_routine", temp, false);
-
-		r_driver_initialize(10, 2);
-		r_driver_cleanup();
 
 		auto ctrl = std::make_shared<orb_main::io_control>(*parameters, variable_catalogue, io_list,
 				local_dev_init, remote_dev_init, io_pre_process, io_process, logger);
@@ -119,6 +93,8 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 		logger->sync_regist_event(error_classification_t::orbment, ORBMENT_OK, "start_orbment_routine", "Runtime initialization successfully completed.", false);
 
 		logger->finish_loading(nullptr);
+
+		orb_utility::driver_cleanup();
 		return ctrl;
 	}
 	catch(orbment_ex &e)
@@ -134,7 +110,9 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 			planb->critical("[{0:04x}|{1:08x}] {2} -> {3}", (uint16_t)error_classification_t::orbment, ORBMENT_OK, "start_orbment_routine", "Fatal error occurred, runtime is shutting down.");
 
 			//led control
+			orb_utility::set_user_led_status(orb_utility::USER_LED_STATUS_T::FAST_BLINK);
 		}
+		orb_utility::driver_cleanup();
 		throw;
 	}
 	catch(std::exception &e)
@@ -150,7 +128,9 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 			planb->critical("[{0:04x}|{1:08x}] {2} -> {3}", (uint16_t)error_classification_t::orbment, ORBMENT_OK, "start_orbment_routine", "Fatal error occurred, runtime is shutting down.");
 
 			//led control
+			orb_utility::set_user_led_status(orb_utility::USER_LED_STATUS_T::FAST_BLINK);
 		}
+		orb_utility::driver_cleanup();
 		throw;
 	}
 	catch(...)
@@ -166,13 +146,15 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 			planb->critical("[{0:04x}|{1:08x}] {2} -> {3}", (uint16_t)error_classification_t::orbment, ORBMENT_OK, "start_orbment_routine", "Fatal error occurred, runtime is shutting down.");
 
 			//led control
+			orb_utility::set_user_led_status(orb_utility::USER_LED_STATUS_T::FAST_BLINK);
 		}
+		orb_utility::driver_cleanup();
 		throw;
 	}
 }
 
 
-std::shared_ptr<r_xy_device> RX10(uint32_t base){
+std::shared_ptr<orb_devices::r_xy_device> RX10(uint32_t base){
 	return orb_devices::r_xy_device::RX10(base);
 }
 std::shared_ptr<orb_devices::r_xy_device> RX40C7(uint32_t base){
