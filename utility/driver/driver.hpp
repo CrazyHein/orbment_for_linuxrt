@@ -16,7 +16,16 @@
 #include <mxrl.h>
 #include <mxrl_cn.h>
 
+#include "../../rdevices/xy/r_xy_device.hpp"
+#include "../../rdevices/analog/ad/r_ad_device.hpp"
+#include "../../rdevices/analog/da/r_da_device.hpp"
+#include "../../rdevices/analog/ti/r_ti_device.hpp"
+#include "../../rdevices/analog/tc/r_tc_device.hpp"
+#include "../../rdevices/net/ecat_io_master/r_ec92_device.hpp"
+
 #endif
+
+#include "../../peripheral/ip_device/cip/cip_assembly_io.hpp"
 
 #include "../../common/error_code.hpp"
 #include "../../common/exception.hpp"
@@ -33,6 +42,11 @@ typedef enum class USER_LED_STATUS : uint16_t
 	ON = MXR_USER_LED_ON,
 	SLOW_BLINK = MXR_USER_LED_SLOW_BLINK,
 	FAST_BLINK = MXR_USER_LED_FAST_BLINK
+#else
+	OFF = 1,
+	ON = 2,
+	SLOW_BLINK = 3,
+	FAST_BLINK = 4
 #endif
 }USER_LED_STATUS_T;
 

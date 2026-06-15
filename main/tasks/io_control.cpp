@@ -15,16 +15,7 @@
 #include "io_control.hpp"
 #include "../orbment_constant_def.hpp"
 
-#include "../../rdevices/xy/r_xy_device.hpp"
-#include "../device_helper/discrete/r_xy_device_helper.hpp"
-#include "../device_helper/analog/ad/r_ad_device_helper.hpp"
-#include "../device_helper/analog/da/r_da_device_helper.hpp"
-#include "../device_helper/analog/ti/r_ti_device_helper.hpp"
-#include "../device_helper/analog/tc/r_tc_device_helper.hpp"
-#include "../device_helper/net/ecat/r_ec92_device_helper.hpp"
-
-#include "../../peripheral/ip_device/cip/cip_assembly_io.hpp"
-#include "../device_helper/net/cip/cip_assembly_io_helper.hpp"
+#include "../device_helper/device_helpers.hpp"
 
 namespace orb_main
 {
@@ -46,8 +37,10 @@ io_control::io_control(const startup_parameters &param, const char* variable_cat
 	__logger->async_regist_event(error_classification_t::orbment, 0, "io_control constructor", temp, false);
 
 	uint8_t *localprocessin{nullptr}, *localprocessout{nullptr};
+#ifdef MXRL
 	orb_devices::R_A_DEV_CHANNEL_MASK_T mask;
 	mask.mask_value = 0xFF;
+#endif
 
 	orb_utility::io_scan_cpu_set(__io_scan_cpuset);
 	orb_utility::others_cpu_set(__others_cpuset);

@@ -153,6 +153,7 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 	}
 }
 
+#ifdef MXRL
 
 std::shared_ptr<orb_devices::r_xy_device> RX10(uint32_t base){
 	return orb_devices::r_xy_device::RX10(base);
@@ -252,6 +253,9 @@ std::shared_ptr<orb_devices::r_ec92_device> RJ71EC92_1(uint32_t base, uint32_t t
 std::shared_ptr<orb_devices::r_ec92_device> RJ71EC92_2(uint32_t base, const std::vector<orb_devices::R_EC92_SLAVE_INDEX_INFO_T>& index){
 	return orb_devices::r_ec92_device::RJ71EC92(base, index);
 }
+
+#endif
+
 
 std::shared_ptr<orb_peripheral::cip_assembly_io> CIP_MESSAGE_IO(const orb_utility::IPv4_STRING ip, uint16_t port, int32_t sync_priority, int32_t sig_idx,
 		int32_t timeout, int32_t interval, uint16_t input_Length, uint16_t output_length){

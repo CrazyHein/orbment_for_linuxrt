@@ -4,7 +4,7 @@
  *  Created on: 2026年1月29日
  *      Author: r2h
  */
-#ifdef ORB_DEBUG
+#if defined(ORB_DEBUG) && defined(MXRL)
 
 
 #include <unistd.h>
@@ -143,6 +143,12 @@ int main(int argc, char *argv[])
 		return -2;
 	}
 	return 0;
+}
+
+#elif defined(ORB_DEBUG)
+int main(int argc, char *argv[])
+{
+
 }
 
 #endif

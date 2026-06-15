@@ -18,15 +18,6 @@
 #include "./main/tasks/io_control.hpp"
 #include "./main/logger/spdlog_logger.hpp"
 
-#include "./rdevices/xy/r_xy_device.hpp"
-#include "./rdevices/analog/ad/r_ad_device.hpp"
-#include "./rdevices/analog/da/r_da_device.hpp"
-#include "./rdevices/analog/ti/r_ti_device.hpp"
-#include "./rdevices/analog/tc/r_tc_device.hpp"
-#include "./rdevices/net/ecat_io_master/r_ec92_device.hpp"
-
-#include "./peripheral/ip_device/cip/cip_assembly_io.hpp"
-
 namespace orbment
 {
 
