@@ -463,7 +463,7 @@ io_control::io_control(const startup_parameters &param, const char* variable_cat
 			//initialize ilink server here
 			__rcp_engine = std::make_shared<orb_ilink::engine>(this, static_c_async_regist_event, __pdo_manager_ptr.get(),
 					pdo_manager::static_c_user_area_unsafe_memory_ptr, pdo_manager::static_c_unsafe_intlk_states, param.ilink_server_configuration.step_capacity);
-			__il_remote_server = std::make_unique<orb_ilink::protocol_server>(__rcp_engine, nullptr);
+			__il_remote_server = std::make_unique<orb_ilink::protocol_server>(__rcp_engine, this, static_c_async_regist_event, nullptr);
 		}
 
 		__slmp_server = std::make_unique<orb_slmp::server>(__dev_d_ptr, __dev_w_ptr, __slmp_server_configuration.recv_buffer_size, __slmp_server_configuration.send_buffer_size, 4);

@@ -17,6 +17,8 @@
 
 namespace orb_ilink
 {
+typedef void (*ilink_logger)(void* handle, error_classification_t cls, int32_t code, std::string_view source, std::string_view msg);
+
 typedef enum class SERVER_STATUS
 {
 	STOPPED 						= 0x0000,
@@ -26,7 +28,7 @@ typedef enum class SERVER_STATUS
 class protocol_server : public data_packager
 {
 public:
-	protocol_server(const std::shared_ptr<engine> &e, pthread_mutex_t *ext_lock);
+	protocol_server(const std::shared_ptr<engine> &e, void* controller, ilink_logger logger, pthread_mutex_t *ext_lock);
 	virtual ~protocol_server();
 
 	void start_server(uint16_t port, int32_t rtimeout, int32_t stimeout, int32_t listen_backlog, int32_t listen_priority, int32_t worker_priority);
@@ -43,6 +45,8 @@ private:
 	static const char* __worker_routine_name;
 
 	std::shared_ptr<engine> __engine_ptr;
+	void* __controller_ptr;
+	ilink_logger __logger;
 	uint8_t* __server_buffer_ptr{nullptr};
 	pthread_mutex_t __server_op_mutex{};
 
@@ -62,6 +66,7 @@ private:
 	static void* __listen_routine(void *param);
 	static void* __worker_routine(void *param);
 	void __dispatch_host_request(const timespec &rtimeout, const timespec &stimeout);
+	void __target_log(error_classification_t cls, int32_t code, std::string_view source, std::string_view msg) noexcept;
 
 	void __clean() noexcept;
 };

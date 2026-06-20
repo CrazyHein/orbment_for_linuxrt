@@ -10,6 +10,7 @@
 #include <socket/socket.hpp>
 #include <cJSON/cJSON.h>
 #include <tools/tools.hpp>
+#include <spdlog/fmt/fmt.h>
 
 #include "server.hpp"
 #include "../engine/expression/arithmetic_unit/au.hpp"
@@ -20,7 +21,8 @@ namespace orb_ilink
 const char* protocol_server::__listen_routine_name = "ilink_listen";//"ilink_server listening task";
 const char* protocol_server::__worker_routine_name = "ilink_work";//"ilink_server working task";
 
-protocol_server::protocol_server(const std::shared_ptr<engine> &e, pthread_mutex_t *ext_lock): data_packager(ext_lock), __engine_ptr(e)
+protocol_server::protocol_server(const std::shared_ptr<engine> &e, void* controller, ilink_logger logger, pthread_mutex_t *ext_lock): data_packager(ext_lock), __engine_ptr(e),
+		__controller_ptr(controller), __logger(logger)
 {
 	pthread_mutexattr_t  attr;
 	pthread_mutexattr_init(&attr);
@@ -271,7 +273,10 @@ void protocol_server::__dispatch_host_request(const timespec &rtimeout, const ti
 	case PROTOCOL_FUNC_CODE_T::DOWNLOAD:
 		contentLength = frame->download_request_head.content_size_in_byte;
 		if ((uint32_t)recvsendSize != contentLength + sizeof(PROTOCOL_RECIPE_DOWNLOAD_RSQ_FRAME_T) || contentLength == 0)
+		{
 			exceptionCode = orbment_ex::make_integrated_errorno(error_classification_t::orbment, ILINK_RECV_DATA_CORRUPT);
+			__target_log(error_classification_t::orbment, ILINK_RECV_DATA_CORRUPT, __worker_routine_name, "DOWNLOAD");
+		}
 		else
 		{
 			*(__server_buffer_ptr + sizeof(PROTOCOL_RECIPE_DOWNLOAD_RSQ_FRAME_T) + contentLength - 1) = '\0';
@@ -294,17 +299,21 @@ void protocol_server::__dispatch_host_request(const timespec &rtimeout, const ti
 					break;
 				default:
 					exceptionCode = orbment_ex::make_integrated_errorno(error_classification_t::orbment, ILINK_NOT_SUPPORTED_BY_ENGINE);
+					__target_log(error_classification_t::orbment, ILINK_NOT_SUPPORTED_BY_ENGINE, __worker_routine_name,
+							fmt::format("DOWNLOAD - The specified rcp segment({}) is not supported.", (uint8_t)frame->download_request_head.recipe_segment));
 				}
 
 			}
 			catch(orbment_ex &e)
 			{
 				exceptionCode = e.integrated_errorno();
+				__target_log(e.classification(), e.errorno(), __worker_routine_name, e.what());
 			}
 			catch (std::exception &e)
 			{
 //				std::cout << e.what() << std::endl;;
 				exceptionCode = orbment_ex::make_integrated_errorno(error_classification_t::orbment, ILINK_CPP_RUNTIME_EXCEPTION);
+				__target_log(error_classification_t::orbment, ILINK_CPP_RUNTIME_EXCEPTION, __worker_routine_name, e.what());
 			}
 			if (pJSON != nullptr)
 				cJSON_Delete(pJSON);
@@ -316,7 +325,10 @@ void protocol_server::__dispatch_host_request(const timespec &rtimeout, const ti
 		break;
 	case PROTOCOL_FUNC_CODE_T::ECHO:
 		if(recvsendSize != sizeof(PROTOCOL_RECIPE_ECHO_RSQ_FRAME_T))
+		{
 			exceptionCode = orbment_ex::make_integrated_errorno(error_classification_t::orbment, ILINK_RECV_DATA_CORRUPT);
+			__target_log(error_classification_t::orbment, ILINK_RECV_DATA_CORRUPT, __worker_routine_name, "ECHO");
+		}
 		else
 		{
 			try
@@ -340,15 +352,19 @@ void protocol_server::__dispatch_host_request(const timespec &rtimeout, const ti
 					break;
 				default:
 					exceptionCode = orbment_ex::make_integrated_errorno(error_classification_t::orbment, ILINK_NOT_SUPPORTED_BY_ENGINE);
+					__target_log(error_classification_t::orbment, ILINK_NOT_SUPPORTED_BY_ENGINE, __worker_routine_name,
+							fmt::format("ECHO - The specified rcp segment({}) is not supported.", (uint8_t)frame->echo_request_head.recipe_segment));
 				}
 			}
 			catch(orbment_ex &e)
 			{
 				exceptionCode = e.integrated_errorno();
+				__target_log(e.classification(), e.errorno(), __worker_routine_name, e.what());
 			}
 			catch (std::exception &e)
 			{
 				exceptionCode = orbment_ex::make_integrated_errorno(error_classification_t::orbment, ILINK_CPP_RUNTIME_EXCEPTION);
+				__target_log(error_classification_t::orbment, ILINK_CPP_RUNTIME_EXCEPTION, __worker_routine_name, e.what());
 			}
 		}
 		if(exceptionCode == ORBMENT_OK)
@@ -356,6 +372,8 @@ void protocol_server::__dispatch_host_request(const timespec &rtimeout, const ti
 			if (echo.size() > echo_size - 1)
 			{
 				exceptionCode = orbment_ex::make_integrated_errorno(error_classification_t::orbment, ILINK_SERVER_OUT_OF_BUFFER);
+				__target_log(error_classification_t::orbment, ILINK_SERVER_OUT_OF_BUFFER, __worker_routine_name,
+						fmt::format("Not having enough buffer space to store the echo text.({} > {})", echo.size(), echo_size - 1));
 				contentLength = 0;
 			}
 			else
@@ -371,36 +389,43 @@ void protocol_server::__dispatch_host_request(const timespec &rtimeout, const ti
 		break;
 	case PROTOCOL_FUNC_CODE_T::CLEAR:
 		if(recvsendSize != sizeof(PROTOCOL_RECIPE_CLEAR_RSQ_FRAME_T))
+		{
 			exceptionCode = orbment_ex::make_integrated_errorno(error_classification_t::orbment, ILINK_RECV_DATA_CORRUPT);
+			__target_log(error_classification_t::orbment, ILINK_RECV_DATA_CORRUPT, __worker_routine_name, "CLEAR");
+		}
 		else
 		{
 			try
 			{
-				switch(frame->echo_request_head.recipe_segment)
+				switch(frame->clear_request_head.recipe_segment)
 				{
 				case PROTOCOL_RECIPE_SEGMENT_T::GLOBAL_EVENT:
-					__engine_ptr->rcp_remove_global_events(frame->echo_request_head.start_index, frame->echo_request_head.end_index);
+					__engine_ptr->rcp_remove_global_events(frame->clear_request_head.start_index, frame->clear_request_head.end_index);
 					break;
 				case PROTOCOL_RECIPE_SEGMENT_T::STEP:
-					__engine_ptr->rcp_reset_step_slots(frame->echo_request_head.start_index, frame->echo_request_head.end_index);
+					__engine_ptr->rcp_reset_step_slots(frame->clear_request_head.start_index, frame->clear_request_head.end_index);
 					break;
 				case PROTOCOL_RECIPE_SEGMENT_T::SCROLL:
-					__engine_ptr->rcp_remove_scrolls(frame->echo_request_head.start_index, frame->echo_request_head.end_index);
+					__engine_ptr->rcp_remove_scrolls(frame->clear_request_head.start_index, frame->clear_request_head.end_index);
 					break;
 				case PROTOCOL_RECIPE_SEGMENT_T::EXCEPTION:
 					__engine_ptr->rcp_reset_exception_response();
 					break;
 				default:
 					exceptionCode = orbment_ex::make_integrated_errorno(error_classification_t::orbment, ILINK_NOT_SUPPORTED_BY_ENGINE);
+					__target_log(error_classification_t::orbment, ILINK_NOT_SUPPORTED_BY_ENGINE, __worker_routine_name,
+							fmt::format("CLEAR - The specified rcp segment({}) is not supported.", (uint8_t)frame->clear_request_head.recipe_segment));
 				}
 			}
 			catch(orbment_ex &e)
 			{
 				exceptionCode = e.integrated_errorno();
+				__target_log(e.classification(), e.errorno(), __worker_routine_name, e.what());
 			}
 			catch (std::exception &e)
 			{
 				exceptionCode = orbment_ex::make_integrated_errorno(error_classification_t::orbment, ILINK_CPP_RUNTIME_EXCEPTION);
+				__target_log(error_classification_t::orbment, ILINK_CPP_RUNTIME_EXCEPTION, __worker_routine_name, e.what());
 			}
 		}
 		frame->function_head.function = make_response_func_code(frame->function_head.function);
@@ -409,7 +434,10 @@ void protocol_server::__dispatch_host_request(const timespec &rtimeout, const ti
 		break;
 	case PROTOCOL_FUNC_CODE_T::INFO:
 		if(recvsendSize != sizeof(PROTOCOL_ENGINE_INFO_RSQ_FRAME))
+		{
 			exceptionCode = orbment_ex::make_integrated_errorno(error_classification_t::orbment, ILINK_RECV_DATA_CORRUPT);
+			__target_log(error_classification_t::orbment, ILINK_RECV_DATA_CORRUPT, __worker_routine_name, "INFO");
+		}
 		else
 		{
 			frame->info_response_head.version = engine::version;
@@ -423,7 +451,10 @@ void protocol_server::__dispatch_host_request(const timespec &rtimeout, const ti
 	case PROTOCOL_FUNC_CODE_T::INITIALIZE:
 		contentLength = frame->initialize_request_head.content_size_in_byte;
 		if ((uint32_t)recvsendSize != contentLength + sizeof(PROTOCOL_RECIPE_INITIALIZE_RSQ_FRAME_T) || contentLength == 0)
+		{
 			exceptionCode = orbment_ex::make_integrated_errorno(error_classification_t::orbment, ILINK_RECV_DATA_CORRUPT);
+			__target_log(error_classification_t::orbment, ILINK_RECV_DATA_CORRUPT, __worker_routine_name, "INITIALIZE");
+		}
 		else
 		{
 			*(__server_buffer_ptr + sizeof(PROTOCOL_RECIPE_INITIALIZE_RSQ_FRAME_T) + contentLength - 1) = '\0';
@@ -435,10 +466,12 @@ void protocol_server::__dispatch_host_request(const timespec &rtimeout, const ti
 			catch(orbment_ex &e)
 			{
 				exceptionCode = e.integrated_errorno();
+				__target_log(e.classification(), e.errorno(), __worker_routine_name, e.what());
 			}
 			catch (std::exception &e)
 			{
 				exceptionCode = orbment_ex::make_integrated_errorno(error_classification_t::orbment, ILINK_CPP_RUNTIME_EXCEPTION);
+				__target_log(error_classification_t::orbment, ILINK_CPP_RUNTIME_EXCEPTION, __worker_routine_name, e.what());
 			}
 			if (pJSON != nullptr)
 				cJSON_Delete(pJSON);
@@ -451,6 +484,12 @@ void protocol_server::__dispatch_host_request(const timespec &rtimeout, const ti
 	default:
 		break;
 	}
+}
+
+void protocol_server::__target_log(error_classification_t cls, int32_t code, std::string_view source, std::string_view msg) noexcept
+{
+	if(__controller_ptr != nullptr && __logger != nullptr)
+		__logger(__controller_ptr, cls, code, source, msg);
 }
 
 }
