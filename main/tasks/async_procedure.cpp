@@ -47,11 +47,13 @@ async_procedure::synchronizer::synchronizer(const std::shared_ptr<pdo_manager> &
 		if(ret != 0)
 			throw posix_api_ex(errno, fmt::format("Fail to initialize input_guard for async_procedure({}) arguments.", name));
 
+		sem_wait(&__in_guard);
+
 		ret = sem_init(&__out_guard, 0, 1);
 		if(ret != 0)
 			throw posix_api_ex(errno, fmt::format("Fail to initialize output_guard for async_procedure({}) arguments.", name));
 
-		sem_wait(&__in_guard);
+		sem_wait(&__out_guard);
 
 		ret = sem_init(&__init_guard, 0, 1);
 		if(ret != 0)
