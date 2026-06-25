@@ -64,6 +64,7 @@ public:
 	task_info(const SEGMENT_TASK_INFO_HEAD_T &header);
 	virtual ~task_info();
 	void add_task_info(const SEGMENT_TASK_INFO_ITEM_T &item);
+	void pop_task_info();
 	uint32_t quantity_of_tasks() const;
 private:
 	SEGMENT_TASK_INFO_HEAD_T __task_info_header;

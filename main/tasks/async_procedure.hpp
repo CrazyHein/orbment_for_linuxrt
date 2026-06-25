@@ -74,7 +74,7 @@ public:
 	async_procedure(const std::shared_ptr<pdo_manager> &pdos,
 			const std::string& name, ASYNC_INIT proc_init, ASYNC_PROCEDURE proc_body,  ASYNC_CLEAN proc_clean,
 			const async_proc_io_registry &in, const async_proc_io_registry &out,
-			uint32_t expected_sync_cycles, int32_t priority);
+			uint32_t io_scan_cycle_in_ms, uint32_t expected_sync_cycles, int32_t priority, const std::shared_ptr<orb_dlink::task_info> &task_info);
 	virtual ~async_procedure();
 
 	void operate(uint32_t us, uint32_t ms, uint32_t cycles, uint32_t period_smp, uint32_t period_max, uint32_t period_min);
@@ -89,8 +89,16 @@ private:
 
 	bool __initial{true};
 	const uint32_t __expected_sync_cycles;
+	const uint32_t __expected_sync_in_ms;
+	const uint32_t __expected_sync_in_us;
 	uint32_t __last_sync_point{};
 	uint32_t __num_of_sync{};
+	uint32_t __last_sync_us{0};
+	uint32_t __max_sync_us{0};
+	uint32_t __min_sync_us{std::numeric_limits<decltype(__min_sync_us)>::max()};
+
+	orb_dlink::SEGMENT_TASK_INFO_ITEM_T __task_info{};
+	std::shared_ptr<orb_dlink::task_info> __dl_task_info_ptr{nullptr};
 
 	void __operate(bool forced_sync, master_loopback_value_t master_loopback, uint32_t us = 0, uint32_t ms = 0, uint32_t cycles = 0, uint32_t period_smp = 0, uint32_t period_max = 0, uint32_t period_min = 0);
 

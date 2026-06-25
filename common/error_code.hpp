@@ -174,6 +174,7 @@ typedef enum class error_classification: uint16_t
 #define IOCTRL_DAEMON_PROC_INVALID_OUT_PARAM	((int32_t)(0x00040438))
 #define IOCTRL_DAEMON_PROC_INVALID_PRIORITY		((int32_t)(0x00040439))
 #define IOCTRL_DAEMON_PROC_INVALID_BODY_PARAM	((int32_t)(0x0004043A))
+#define IOCTRL_ASYNC_PROC_INVALID_PARAM			((int32_t)(0x0004043B))
 
 #define CIP_CMD_SIZE_OUT_OF_RANGE				((int32_t)(0x00030101))
 #define CIP_RSP_SIZE_OUT_OF_RANGE				((int32_t)(0x00030102))

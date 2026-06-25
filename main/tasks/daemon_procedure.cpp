@@ -205,9 +205,24 @@ daemon_procedure::master_loopback_value_t daemon_procedure::mutual_exclusion_acc
 daemon_procedure::daemon_procedure(	const std::shared_ptr<pdo_manager> &pdos,
 									const std::string& name, DAEMON_INIT proc_init, DAEMON_PROCEDURE proc_body,  DAEMON_CLEAN proc_clean,
 									const async_proc_io_registry &in, const async_proc_io_registry &out,
-									uint32_t expected_execution_ms, int32_t priority):
-									name{name}, __accessor{pdos, name, in, out, proc_init, proc_body, proc_clean}, __expected_execution_ms{expected_execution_ms}
+									uint32_t expected_execution_ms, int32_t priority, const std::shared_ptr<orb_dlink::task_info> &task_info):
+									name{name}, __accessor{pdos, name, in, out, proc_init, proc_body, proc_clean}, __expected_execution_ms{expected_execution_ms}, __dl_task_info_ptr{task_info}
 {
+	strncpy(__task_info.name, name.c_str(),  TASK_NAME_LENGTH - 1);
+	__task_info.index = task_info->quantity_of_tasks();
+	__task_info.type = orb_dlink::TASK_TYPE_T::PERIODIC;
+	__task_info.task_periodic_param.policy = orb_dlink::TASK_SCHED_POLICY_T::FIFO;
+	__task_info.task_periodic_param.priority = priority;
+	__task_info.task_periodic_param.period_time_nsec = (expected_execution_ms % 1000) * 1000 * 1000;
+	__task_info.task_periodic_param.period_time_sec = expected_execution_ms / 1000;
+	__task_info.task_periodic_param.monitoring_time_nsec = (expected_execution_ms % 1000) * 1000 * 1000;
+	__task_info.task_periodic_param.monitoring_time_sec = expected_execution_ms / 1000;
+	__task_info.task_periodic_param.max_monitoring_time_nsec = (expected_execution_ms % 1000) * 1000 * 1000;
+	__task_info.task_periodic_param.max_monitoring_time_sec = expected_execution_ms / 1000;
+	__task_info.task_periodic_param.min_monitoring_time_nsec = (expected_execution_ms % 1000) * 1000 * 1000;
+	__task_info.task_periodic_param.min_monitoring_time_sec = expected_execution_ms / 1000;
+	task_info->add_task_info(__task_info);
+
 	itimerspec its{};
 	pthread_attr_t tattr;
 
@@ -253,6 +268,7 @@ daemon_procedure::daemon_procedure(	const std::shared_ptr<pdo_manager> &pdos,
 	{
 		if(__tfd_for_daemon != -1)
 			close(__tfd_for_daemon);
+		task_info->pop_task_info();
 		throw;
 	}
 
@@ -260,6 +276,7 @@ daemon_procedure::daemon_procedure(	const std::shared_ptr<pdo_manager> &pdos,
 	auto ex = __accessor.master_wait_for_slave_to_be_ready();
 	if(ex != nullptr)
 	{
+		task_info->pop_task_info();
 		pthread_join(__daemon_proc_handle, nullptr);
 		close(__tfd_for_daemon);
 		std::rethrow_exception(ex);
@@ -303,6 +320,37 @@ void* daemon_procedure::__daemon_proc_routine(void *param)
 	while(true)
 	{
 		read(host->__tfd_for_daemon, &expirations, sizeof(expirations));
+
+		timespec invoke_ticks, delta;
+
+		clock_gettime(CLOCK_MONOTONIC, &invoke_ticks);
+		if(host->__initial_invoke)
+		{
+			host->__last_invoke_ticks = invoke_ticks;
+			host->__initial_invoke = false;
+		}
+		else
+		{
+			orb_utility::timespec_diff(&host->__last_invoke_ticks, &invoke_ticks, &delta);
+			host->__task_info.task_periodic_param.monitoring_time_sec = delta.tv_sec;
+			host->__task_info.task_periodic_param.monitoring_time_nsec = delta.tv_nsec;
+
+			if(orb_utility::timespec_compare(&delta, &host->__max_delta) > 0)
+			{
+				host->__task_info.task_periodic_param.max_monitoring_time_sec = delta.tv_sec;
+				host->__task_info.task_periodic_param.max_monitoring_time_nsec = delta.tv_nsec;
+				host->__max_delta = delta;
+			}
+			if(orb_utility::timespec_compare(&delta, &host->__min_delta) < 0)
+			{
+				host->__task_info.task_periodic_param.min_monitoring_time_sec = delta.tv_sec;
+				host->__task_info.task_periodic_param.min_monitoring_time_nsec = delta.tv_nsec;
+				host->__min_delta = delta;
+			}
+			host->__last_invoke_ticks = invoke_ticks;
+		}
+
+		host->__dl_task_info_ptr->device_write(orb_dlink::MAKE_TASK_INFO_ADDR(host->__task_info.index), sizeof(orb_dlink::SEGMENT_TASK_INFO_ITEM), (uint8_t*)&host->__task_info);
 
 		if(host->__accessor.slave_operation() != master_loopback_value_t::continue_to_run)
 			break;

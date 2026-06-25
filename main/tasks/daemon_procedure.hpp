@@ -28,7 +28,7 @@ typedef enum class master_loopback_value: int32_t
 {
 	continue_to_run 						=  0,
 	request_to_exit							= -1,
-
+	wait_for_start_signal					= -2
 }master_loopback_value_t;
 
 struct mutual_exclusion_accessor
@@ -38,7 +38,7 @@ struct mutual_exclusion_accessor
 
 	std::exception_ptr __init_exception_ptr{};
 
-	master_loopback_value_t master_loopback{};
+	master_loopback_value_t master_loopback{master_loopback_value_t::wait_for_start_signal};
 
 	async_proc_parameters sw_in_parameters, slv_in_parameters;
 	async_proc_parameters sw_out_parameters, slv_out_parameters;;
@@ -66,7 +66,7 @@ public:
 	daemon_procedure(const std::shared_ptr<pdo_manager> &pdos,
 			const std::string& name, DAEMON_INIT proc_init, DAEMON_PROCEDURE proc_body,  DAEMON_CLEAN proc_clean,
 			const async_proc_io_registry &in, const async_proc_io_registry &out,
-			uint32_t expected_execution_ms, int32_t priority);
+			uint32_t expected_execution_ms, int32_t priority, const std::shared_ptr<orb_dlink::task_info> &task_info);
 	virtual ~daemon_procedure();
 
 	void operate();
@@ -81,6 +81,13 @@ private:
 
 	const uint32_t __expected_execution_ms;
 	int	__tfd_for_daemon{-1};
+
+	orb_dlink::SEGMENT_TASK_INFO_ITEM_T __task_info{};
+	std::shared_ptr<orb_dlink::task_info> __dl_task_info_ptr{nullptr};
+	bool __initial_invoke{true};
+	timespec __last_invoke_ticks{};
+	timespec __min_delta{std::numeric_limits<decltype(timespec::tv_sec)>::max(), std::numeric_limits<decltype(timespec::tv_nsec)>::max()};
+	timespec __max_delta{std::numeric_limits<decltype(timespec::tv_sec)>::min(), std::numeric_limits<decltype(timespec::tv_nsec)>::min()};
 
 	void __operate(master_loopback_value_t master_loopback);
 

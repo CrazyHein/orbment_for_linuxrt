@@ -226,9 +226,29 @@ async_procedure::master_loopback_value_t async_procedure::synchronizer::slave_dr
 
 async_procedure::async_procedure(	const std::shared_ptr<pdo_manager> &pdos, const std::string& name, ASYNC_INIT proc_init, ASYNC_PROCEDURE proc_body,  ASYNC_CLEAN proc_clean,
 									const async_proc_io_registry &in, const async_proc_io_registry &out,
-									uint32_t expected_sync_cycles, int32_t priority):
-									name{name}, __synchronizer{pdos, name, in, out, proc_init, proc_body, proc_clean}, __expected_sync_cycles{expected_sync_cycles}
+									uint32_t io_scan_cycle_in_ms, uint32_t expected_sync_cycles, int32_t priority, const std::shared_ptr<orb_dlink::task_info> &task_info):
+									name{name}, __synchronizer{pdos, name, in, out, proc_init, proc_body, proc_clean}, __expected_sync_cycles{expected_sync_cycles}, __expected_sync_in_ms{io_scan_cycle_in_ms*expected_sync_cycles}, __expected_sync_in_us{io_scan_cycle_in_ms*expected_sync_cycles*1000},
+									__dl_task_info_ptr{task_info}
 {
+	if(expected_sync_cycles == 0)
+		throw orbment_ex(error_classification_t::orbment, IOCTRL_ASYNC_PROC_INVALID_PARAM,
+				fmt::format("The expected synchronization cycles must be greater than 0. The given expected_sync_cycles={} is an invalid value.", expected_sync_cycles));
+
+	strncpy(__task_info.name, name.c_str(),  TASK_NAME_LENGTH - 1);
+	__task_info.index = task_info->quantity_of_tasks();
+	__task_info.type = orb_dlink::TASK_TYPE_T::PERIODIC;
+	__task_info.task_periodic_param.policy = orb_dlink::TASK_SCHED_POLICY_T::FIFO;
+	__task_info.task_periodic_param.priority = priority;
+	__task_info.task_periodic_param.period_time_nsec = (__expected_sync_in_ms % 1000) * 1000 * 1000;
+	__task_info.task_periodic_param.period_time_sec = __expected_sync_in_ms / 1000;
+	__task_info.task_periodic_param.monitoring_time_nsec = (__expected_sync_in_ms % 1000) * 1000 * 1000;
+	__task_info.task_periodic_param.monitoring_time_sec = __expected_sync_in_ms / 1000;
+	__task_info.task_periodic_param.max_monitoring_time_nsec = (__expected_sync_in_ms % 1000) * 1000 * 1000;
+	__task_info.task_periodic_param.max_monitoring_time_sec = __expected_sync_in_ms / 1000;
+	__task_info.task_periodic_param.min_monitoring_time_nsec = (__expected_sync_in_ms % 1000) * 1000 * 1000;
+	__task_info.task_periodic_param.min_monitoring_time_sec = __expected_sync_in_ms / 1000;
+	task_info->add_task_info(__task_info);
+
 	pthread_attr_t tattr;
 	pthread_attr_init (&tattr);
 	pthread_attr_setinheritsched (&tattr, PTHREAD_EXPLICIT_SCHED);
@@ -243,6 +263,7 @@ async_procedure::async_procedure(	const std::shared_ptr<pdo_manager> &pdos, cons
 		pthread_setname_np(__async_proc_handle, name.c_str());
 	else
 	{
+		task_info->pop_task_info();
 		auto temp = fmt::format("Fail to create async_proc_routine task for <{}>.", name);
 		throw posix_api_ex(ret, temp);
 	}
@@ -250,6 +271,7 @@ async_procedure::async_procedure(	const std::shared_ptr<pdo_manager> &pdos, cons
 	auto ex = __synchronizer.master_wait_for_slave_to_be_ready();
 	if(ex != nullptr)
 	{
+		task_info->pop_task_info();
 		pthread_join(__async_proc_handle, nullptr);
 		std::rethrow_exception(ex);
 	}
@@ -275,17 +297,38 @@ void async_procedure::__operate(bool forced_sync, master_loopback_value_t master
 	{
 		__last_sync_point = cycles;
 		__num_of_sync = 0;
-		__synchronizer.master_feed_in(master_loopback, us, ms, cycles, __num_of_sync, period_smp, period_max, period_min);
+		__last_sync_us = us;
+		__synchronizer.master_feed_in(master_loopback, us, ms, cycles, __num_of_sync, __expected_sync_in_us, __expected_sync_in_us, __expected_sync_in_us);
 		__initial = false;
 	}
 
 	auto delta = cycles - __last_sync_point;
 	if(delta == __expected_sync_cycles || forced_sync)
 	{
+		uint32_t delta = us - __last_sync_us;
 		__last_sync_point = cycles;
 		__num_of_sync++;
+		__last_sync_us = us;
+
+		if(delta > __max_sync_us)
+		{
+			__max_sync_us = delta;
+			__task_info.task_periodic_param.max_monitoring_time_nsec = (delta % 1000000) * 1000;
+			__task_info.task_periodic_param.max_monitoring_time_sec = delta / 1000000;
+		}
+		if(delta < __min_sync_us)
+		{
+			__min_sync_us = delta;
+			__task_info.task_periodic_param.min_monitoring_time_nsec = (delta % 1000000) * 1000;
+			__task_info.task_periodic_param.min_monitoring_time_sec = delta / 1000000;
+		}
+		__task_info.task_periodic_param.monitoring_time_nsec = (delta % 1000000) * 1000;
+		__task_info.task_periodic_param.monitoring_time_sec = delta / 1000000;
+
+		__dl_task_info_ptr->device_write(orb_dlink::MAKE_TASK_INFO_ADDR(__task_info.index), sizeof(orb_dlink::SEGMENT_TASK_INFO_ITEM), (uint8_t*)&__task_info);
+
 		__synchronizer.master_draw_out();
-		__synchronizer.master_feed_in(master_loopback, us, ms, cycles, __num_of_sync, period_smp, period_max, period_min);
+		__synchronizer.master_feed_in(master_loopback, us, ms, cycles, __num_of_sync, delta, __max_sync_us, __min_sync_us);
 	}
 }
 

@@ -760,7 +760,7 @@ void io_control::register_async_procedure(	const std::string& name, ASYNC_INIT p
 			auto temp = fmt::format("register_async_procedure(name={}, ...)", name);
 			throw orbment_ex(error_classification_t::orbment, IOCTRL_ASYNC_PROC_NAME_CONFLICT, temp);
 		}
-		std::unique_ptr<async_procedure> async = std::make_unique<async_procedure>(__pdo_manager_ptr, name, proc_init, proc_body, proc_clean, in, out, expected_sync_cycles, priority);
+		std::unique_ptr<async_procedure> async = std::make_unique<async_procedure>(__pdo_manager_ptr, name, proc_init, proc_body, proc_clean, in, out, __io_scan_task_configuration.task_period_in_ms, expected_sync_cycles, priority, __dl_task_info_ptr);
 		_async_procedures[name] = std::move(async);
 
 		__logger->sync_regist_event(error_classification_t::orbment, 0, "io_control register_async_procedure", info, false);
@@ -801,7 +801,7 @@ void io_control::register_daemon_procedure(	const std::string& name, DAEMON_INIT
 			auto temp = fmt::format("register_daemon_procedure(name={}, ...)", name);
 			throw orbment_ex(error_classification_t::orbment, IOCTRL_DAEMON_PROC_NAME_CONFLICT, temp);
 		}
-		std::unique_ptr<daemon_procedure> demon = std::make_unique<daemon_procedure>(__pdo_manager_ptr, name, proc_init, proc_body, proc_clean, in, out, expected_execution_ms, priority);
+		std::unique_ptr<daemon_procedure> demon = std::make_unique<daemon_procedure>(__pdo_manager_ptr, name, proc_init, proc_body, proc_clean, in, out, expected_execution_ms, priority, __dl_task_info_ptr);
 		_daemon_procedures[name] = std::move(demon);
 
 		__logger->sync_regist_event(error_classification_t::orbment, 0, "io_control register_daemon_procedure", info, false);

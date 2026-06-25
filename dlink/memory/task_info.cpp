@@ -47,6 +47,12 @@ void task_info::add_task_info(const SEGMENT_TASK_INFO_ITEM_T &item)
 	__task_info_header.quantity_of_tasks++;
 }
 
+void task_info::pop_task_info()
+{
+	__task_info_items.pop_back();
+	__task_info_header.quantity_of_tasks--;
+}
+
 int32_t task_info::host_write(int32_t start, int32_t length, const uint8_t *data)
 {
 	return 0;
