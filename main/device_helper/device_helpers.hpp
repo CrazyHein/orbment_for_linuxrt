@@ -9,6 +9,7 @@
 #define MAIN_DEVICE_HELPER_DEVICE_HELPERS_HPP_
 
 #ifdef MXRL
+
 #include "./discrete/r_xy_device_helper.hpp"
 #include "./analog/ad/r_ad_device_helper.hpp"
 #include "./analog/da/r_da_device_helper.hpp"
@@ -17,6 +18,7 @@
 #include "./net/ecat/r_ec92_device_helper.hpp"
 #endif
 
+#include "./shm/generic/shm_generic_device_helper.hpp"
 #include "./net/cip/cip_assembly_io_helper.hpp"
 
 

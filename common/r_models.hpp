@@ -65,14 +65,14 @@ typedef enum class R_MODEL: uint16_t
 
 	RJ71EC92										= 0x00F0,
 
-	RD78G4											= 0x0100,
-	RD78G8											= 0x0101,
-	RD78G16											= 0x0102,
-	RD78G32											= 0x0103,
-	RD78G64											= 0x0104,
-	RD78GHV											= 0x0105,
-	RD78GHW											= 0x0106,
-	GENERAL_MOTION_CONTROLLER						= 0x0110,
+//	RD78G4											= 0x0100,
+//	RD78G8											= 0x0101,
+//	RD78G16											= 0x0102,
+//	RD78G32											= 0x0103,
+//	RD78G64											= 0x0104,
+//	RD78GHV											= 0x0105,
+//	RD78GHW											= 0x0106,
+//	GENERAL_MOTION_CONTROLLER						= 0x0110,
 
 	RD55UP06_V										= 0x0100,
 	RD55UP12_V										= 0x0101,
@@ -88,8 +88,16 @@ typedef enum class R_MODEL: uint16_t
 	GENERAL_SOFT_CCPU_SD							= 0x8003,
 	GENERAL_SOFT_CCPU_B								= 0x8004,
 	GENERAL_SOFT_CCPU_W								= 0x8005,
-	GENERAL_SOFT_CCPU_ZR							= 0x8006
+	GENERAL_SOFT_CCPU_ZR							= 0x8006,
 
+	SHM_GENERIC_PDO_1K_1K							= 0x8010,
+	SHM_GENERIC_PDO_2K_2K							= 0x8011,
+	SHM_GENERIC_PDO_4K_4K							= 0x8012,
+	SHM_GENERIC_PDO_8K_8K							= 0x8013,
+	SHM_GENERIC_PDO_16K_16K							= 0x8014,
+	SHM_GENERIC_PDO_32K_32K							= 0x8015,
+
+	SHM_ECAT_IO_MASTER								= 0x8020
 }R_MODEL_T;
 
 }

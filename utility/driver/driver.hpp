@@ -25,6 +25,7 @@
 
 #endif
 
+#include "../../rdevices/shm/r_shm_device.hpp"
 #include "../../peripheral/ip_device/cip/cip_assembly_io.hpp"
 
 #include "../../common/error_code.hpp"

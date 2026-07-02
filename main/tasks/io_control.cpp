@@ -362,6 +362,24 @@ io_control::io_control(const startup_parameters &param, const char* variable_cat
 				helper = std::make_shared<r_ec92_device_helper>(std::static_pointer_cast<orb_devices::r_ec92_device>(dev), (R_EC92_DEVICE_PROCESS_IN_DATA_T*)localprocessin);
 				break;
 #endif
+			case R_MODEL_T::SHM_GENERIC_PDO_1K_1K:
+				dev = orb_devices::r_shm_device::SHM_PDO_1K_1K(local->r_addr);
+				localprocessin = new(std::align_val_t{__io_image_align}) uint8_t[sizeof(SHM_GENERIC_DEVICE_PROCESS_IN_DATA)]{};
+				localprocessout = new(std::align_val_t{__io_image_align}) uint8_t[sizeof(SHM_GENERIC_DEVICE_PROCESS_OUT_DATA)]{};
+				helper = std::make_shared<shm_generic_device_helper>(std::static_pointer_cast<orb_devices::r_shm_device>(dev), (SHM_GENERIC_DEVICE_PROCESS_IN_DATA*)localprocessin);
+				break;
+			case R_MODEL_T::SHM_GENERIC_PDO_2K_2K:
+				dev = orb_devices::r_shm_device::SHM_PDO_2K_2K(local->r_addr);
+				localprocessin = new(std::align_val_t{__io_image_align}) uint8_t[sizeof(SHM_GENERIC_DEVICE_PROCESS_IN_DATA)]{};
+				localprocessout = new(std::align_val_t{__io_image_align}) uint8_t[sizeof(SHM_GENERIC_DEVICE_PROCESS_OUT_DATA)]{};
+				helper = std::make_shared<shm_generic_device_helper>(std::static_pointer_cast<orb_devices::r_shm_device>(dev), (SHM_GENERIC_DEVICE_PROCESS_IN_DATA*)localprocessin);
+				break;
+			case R_MODEL_T::SHM_GENERIC_PDO_4K_4K:
+				dev = orb_devices::r_shm_device::SHM_PDO_4K_4K(local->r_addr);
+				localprocessin = new(std::align_val_t{__io_image_align}) uint8_t[sizeof(SHM_GENERIC_DEVICE_PROCESS_IN_DATA)]{};
+				localprocessout = new(std::align_val_t{__io_image_align}) uint8_t[sizeof(SHM_GENERIC_DEVICE_PROCESS_OUT_DATA)]{};
+				helper = std::make_shared<shm_generic_device_helper>(std::static_pointer_cast<orb_devices::r_shm_device>(dev), (SHM_GENERIC_DEVICE_PROCESS_IN_DATA*)localprocessin);
+				break;
 			default:
 				temp = fmt::format("local device: 0x{:04x}@0x{:04x}", (uint16_t)local->r_id, local->r_addr);
 				throw orbment_ex(error_classification_t::orbment, IOCTRL_UNKNOWN_LOCAL_MODEL, temp);

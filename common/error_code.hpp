@@ -74,6 +74,10 @@ typedef enum class error_classification: uint16_t
 #define OUT_OF_XY_RANGE 						((int32_t)(0x00020010))
 #define ILLEGAL_XY_ACCESS						((int32_t)(0x00020011))
 
+#define OUT_OF_SHM_INDEX						((int32_t)(0x00020020))
+#define OUT_OF_SHM_TX_RANGE						((int32_t)(0x00020021))
+#define OUT_OF_SHM_RX_RANGE						((int32_t)(0x00020022))
+
 #define AD_RANGE_VALUE_ERROR					((int32_t)(0x00020100))
 #define AD_CONV_METHOD_SETTING_ERROR			((int32_t)(0x00020101))
 #define AD_SCALE_SETTING_ERROR					((int32_t)(0x00020102))
@@ -291,6 +295,8 @@ typedef enum class error_classification: uint16_t
 
 #define SLMP_SERVER_IS_RUNNING					((int32_t)(0x00060901))
 #define SLMP_SERVER_IS_STOPPED					((int32_t)(0x00060902))
+
+#define SHM_OUT_OF_RANGE						((int32_t)(0x00070001))
 }
 
 

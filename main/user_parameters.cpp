@@ -293,7 +293,7 @@ void startup_parameters::__init_authorization_code(const char* eth0, const char*
 void startup_parameters::__init_ecat_slaves(const char* file_path, std::vector<std::map<std::string, int32_t>> &subs)
 {
 	xml_document eni;
-	bool identityAsPhysAddr = true;
+	bool identityAsPhysAddr = false;
 	int32_t sendWords = 0, recvWords = 0;
 	int32_t bitLength = 0;
 	auto ret = eni.load_file(file_path);
@@ -304,7 +304,7 @@ void startup_parameters::__init_ecat_slaves(const char* file_path, std::vector<s
 	if(slaves.size() == 0)
 	{
 		slaves = eni.select_nodes("/EncryptedEtherCATConfig/Config/Slave");//EC92 ENI Files
-		identityAsPhysAddr = false;
+//		identityAsPhysAddr = false;
 	}
 
 	for(auto slave = slaves.begin(); slave != slaves.end(); ++slave)
