@@ -344,10 +344,10 @@ io_control::io_control(const startup_parameters &param, const char* variable_cat
 					dev = orb_devices::r_ec92_device::RJ71EC92(local->r_addr, 60000);
 				else
 				{
-					std::vector<R_EC92_SLAVE_INDEX_INFO_T> ids;
+					std::vector<orb_devices::R_EC92_SLAVE_INDEX_INFO_T> ids;
 					for(auto iter = local->subs.begin(); iter != local->subs.end(); ++iter)
 					{
-						R_EC92_SLAVE_INDEX_INFO_T info{};
+						orb_devices::R_EC92_SLAVE_INDEX_INFO_T info{};
 						info.slave_address = (*iter)["PHYS_ADDR"];
 						info.tx_index.slave_data_offset_in_word =  (*iter)["TX_WORD_OFFSET"];
 						info.tx_index.slave_data_size_in_word =  (*iter)["TX_BIT_LENGTH"] / 16 +  ((*iter)["TX_BIT_LENGTH"] % 16 == 0 ? 0 : 1);
@@ -379,6 +379,31 @@ io_control::io_control(const startup_parameters &param, const char* variable_cat
 				localprocessin = new(std::align_val_t{__io_image_align}) uint8_t[sizeof(SHM_GENERIC_DEVICE_PROCESS_IN_DATA)]{};
 				localprocessout = new(std::align_val_t{__io_image_align}) uint8_t[sizeof(SHM_GENERIC_DEVICE_PROCESS_OUT_DATA)]{};
 				helper = std::make_shared<shm_generic_device_helper>(std::static_pointer_cast<orb_devices::r_shm_device>(dev), (SHM_GENERIC_DEVICE_PROCESS_IN_DATA*)localprocessin);
+				break;
+			case R_MODEL_T::SHM_ECAT_IO_MASTER:
+				if(local->subs.size() == 0)
+				{
+					temp = fmt::format("local device: 0x{:04x}@0x{:04x} - The ENI file must be provided.", (uint16_t)local->r_id, local->r_addr);
+					throw orbment_ex(error_classification_t::orbment, IOCTRL_UNKNOWN_LOCAL_MODEL, temp);
+				}
+				else
+				{
+					std::vector<orb_devices::R_EC92_SLAVE_INDEX_INFO_T> ids;
+					for(auto iter = local->subs.begin(); iter != local->subs.end(); ++iter)
+					{
+						orb_devices::R_EC92_SLAVE_INDEX_INFO_T info{};
+						info.slave_address = (*iter)["PHYS_ADDR"];
+						info.tx_index.slave_data_offset_in_word =  (*iter)["TX_WORD_OFFSET"];
+						info.tx_index.slave_data_size_in_word =  (*iter)["TX_BIT_LENGTH"] / 16 +  ((*iter)["TX_BIT_LENGTH"] % 16 == 0 ? 0 : 1);
+						info.rx_index.slave_data_offset_in_word =  (*iter)["RX_WORD_OFFSET"];
+						info.rx_index.slave_data_size_in_word =  (*iter)["RX_BIT_LENGTH"] / 16 +  ((*iter)["RX_BIT_LENGTH"] % 16 == 0 ? 0 : 1);
+						ids.push_back(info);
+					}
+					dev = orb_devices::r_shm_ecat_device::SHM_ECAT_IO_MASTER(local->r_addr, ids);
+				}
+				localprocessin = new(std::align_val_t{__io_image_align}) uint8_t[sizeof(orb_devices::SHM_ECAT_DEVICE_PDO_IN_MAPPING_T)]{};
+				localprocessout = new(std::align_val_t{__io_image_align}) uint8_t[sizeof(orb_devices::SHM_ECAT_DEVICE_PDO_OUT_MAPPING_T)]{};
+				helper = std::make_shared<shm_ecat_io_master_device_helper>(std::static_pointer_cast<orb_devices::r_shm_ecat_device>(dev), (orb_devices::SHM_ECAT_DEVICE_PDO_IN_MAPPING_T*)localprocessin);
 				break;
 			default:
 				temp = fmt::format("local device: 0x{:04x}@0x{:04x}", (uint16_t)local->r_id, local->r_addr);

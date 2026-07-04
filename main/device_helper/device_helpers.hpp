@@ -18,6 +18,7 @@
 #include "./net/ecat/r_ec92_device_helper.hpp"
 #endif
 
+#include "./shm/ecat/shm_ecat_io_master_device_helper.hpp"
 #include "./shm/generic/shm_generic_device_helper.hpp"
 #include "./net/cip/cip_assembly_io_helper.hpp"
 

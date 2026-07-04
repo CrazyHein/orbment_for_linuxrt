@@ -363,7 +363,7 @@ bool r_ec92_device_helper::append_side_band_tx(const DEVICE_SIDE_BAND_T &band) n
 			}
 			break;
 		case DEVICE_SIDE_CHANNEL_T::ECAT_IO_TX_SLV_IO_COM:
-			if(band.up_scale == band.down_scale && band.data_type == (uint32_t)DEVICE_SIDE_DATA_TYPE_T::BIT && band.index < R_EC92_SLAVES_CAPACITY)
+			if(band.data_type == (uint32_t)DEVICE_SIDE_DATA_TYPE_T::BIT && band.index < R_EC92_SLAVES_CAPACITY)
 			{
 				_side_band_tx_vector.push_back(band);
 				if(_bit_area_data_merge(_side_band_tx_vector, DEVICE_SIDE_CHANNEL_T::ECAT_IO_TX_SLV_IO_COM, DEVICE_SIDE_CHANNEL_T::ECAT_IO_TX_SLV_IO_COM_RAW))
