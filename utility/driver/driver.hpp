@@ -99,12 +99,22 @@ inline void set_user_led_status(USER_LED_STATUS_T status){
 }
 
 inline void get_serial_no(char* buf, size_t buf_size){
+	memset(buf, '0', buf_size);
 #ifdef MXRL
 	auto ret = MXRL_CN_GetSerialNo((uint8_t*)buf, buf_size);
 	if(ret != 0)
 		throw mxrl_api_ex(ret, "MXRL_CN_GetSerialNo returns an error code.");
-#else
+#elif defined(MIC)
 	memset(buf, '0', buf_size);
+	std::unique_ptr<FILE, decltype(&pclose)> dmidecode_pipe(popen("sudo dmidecode -s system-serial-number 2>/dev/null", "r"), pclose);
+	if(dmidecode_pipe == nullptr)
+		throw posix_api_ex(errno, "Can not open pipe stream pointing to dmidecode.");
+	fgets(buf, buf_size, dmidecode_pipe.get());
+	for(size_t i = 0; i < buf_size; ++i)
+	{
+		if(buf[i] == '\0' || buf[i] == '\n')
+			buf[i] = '0';
+	}
 #endif
 }
 
