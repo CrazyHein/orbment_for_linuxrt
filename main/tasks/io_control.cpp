@@ -21,7 +21,7 @@ namespace orb_main
 {
 io_control::io_control(const startup_parameters &param, const char* variable_catalogue, const char* io_list,
 				LOCAL_DEVICE_INIT local_dev_init, REMOTE_DEVICE_INIT remote_dev_init, USER_IO_PRE_PROCESS io_pre_process, USER_IO_PROCESS io_process,
-				const std::shared_ptr<abstract_logger> &logger_ptr):
+				CPU_SET io_scan_set, CPU_SET others_set, CPU_SET default_set, const std::shared_ptr<abstract_logger> &logger_ptr):
 		__logger{logger_ptr}, __orbment_function{param.function_mask()},
 		__cpu_configuration{param.cpu_configuration}, __io_scan_task_configuration{param.io_scan_task_configuration}, __dev_control_task_configuration{param.dev_control_task_configuration},
 		__dlink_server_configuration{param.dlink_server_configuration}, __rlink_server_configuration{param.rlink_server_configuration}, __ilink_server_configuration(param.ilink_server_configuration),
@@ -42,9 +42,20 @@ io_control::io_control(const startup_parameters &param, const char* variable_cat
 	mask.mask_value = 0xFF;
 #endif
 
-	orb_utility::io_scan_cpu_set(__io_scan_cpuset);
-	orb_utility::others_cpu_set(__others_cpuset);
-	orb_utility::default_cpu_set(__default_cpuset);
+	if(io_scan_set != nullptr)
+		io_scan_set(__io_scan_cpuset);
+	else
+		orb_utility::io_scan_cpu_set(__io_scan_cpuset);
+
+	if(others_set != nullptr)
+		others_set(__others_cpuset);
+	else
+		orb_utility::others_cpu_set(__others_cpuset);
+
+	if(default_set != nullptr)
+		default_set(__default_cpuset);
+	else
+		orb_utility::default_cpu_set(__default_cpuset);
 
 	pthread_setaffinity_np(pthread_self(), sizeof(cpu_set_t), &__others_cpuset);
 	try

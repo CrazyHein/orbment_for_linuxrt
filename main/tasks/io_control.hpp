@@ -29,7 +29,7 @@ class io_control:  public std::enable_shared_from_this<io_control>
 public:
 	io_control(const startup_parameters &param, const char* variable_catalogue, const char* io_list,
 				LOCAL_DEVICE_INIT local_dev_init, REMOTE_DEVICE_INIT remote_dev_init, USER_IO_PRE_PROCESS io_pre_process, USER_IO_PROCESS io_process,
-				const std::shared_ptr<abstract_logger> &logger_ptr);
+				CPU_SET io_scan_set, CPU_SET others_set, CPU_SET default_set, const std::shared_ptr<abstract_logger> &logger_ptr);
 	virtual ~io_control();
 	void start();
 	void stop();

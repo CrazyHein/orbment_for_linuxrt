@@ -21,6 +21,16 @@
 namespace orbment
 {
 
+typedef enum class SHM_SIZE : uint8_t
+{
+	Rx1k_Tx1k,
+	Rx2k_Tx2k,
+	Rx4k_Tx4k,
+	Rx8k_Tx8k,
+	Rx16k_Tx16k,
+	Rx32k_Tx32k,
+}SHM_SIZE_T;
+
 extern "C"
 {
 
@@ -36,6 +46,7 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 															orb_main::USER_IO_PROCESS io_process = nullptr,
 															const std::vector<orb_main::async_proc_configuration_t>* async_procedures = nullptr,
 															const std::vector<orb_main::daemon_proc_configuration_t>* daemon_procedures = nullptr,
+															orb_main::CPU_SET io_scan_set = nullptr, orb_main::CPU_SET others_set = nullptr, orb_main::CPU_SET default_set = nullptr,
 															const char* eth0 = "eth0", const char* eth1 = "eth1",
 															const char* param = "/home/mxr/r2h_task_user_parameters.xml",
 															const char* lic = "/home/mxr/lic.bin",
@@ -113,6 +124,10 @@ std::shared_ptr<orb_devices::r_ec92_device> RJ71EC92_2(uint32_t base, const std:
 
 std::shared_ptr<orb_peripheral::cip_assembly_io> CIP_MESSAGE_IO(const orb_utility::IPv4_STRING ip, uint16_t port, int32_t sync_priority, int32_t sig_idx,
 		int32_t timeout, int32_t interval, uint16_t input_Length, uint16_t output_length);
+
+std::shared_ptr<orb_devices::r_shm_device> R_SHM_DEVICE(uint32_t base, SHM_SIZE_T size);
+
+std::shared_ptr<orb_devices::r_shm_ecat_device> R_SHM_ECAT_IO_MASTER(uint32_t base, const std::vector<orb_devices::R_EC92_SLAVE_INDEX_INFO_T>& index);
 }
 
 }

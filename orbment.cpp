@@ -31,6 +31,7 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 															orb_main::USER_IO_PROCESS io_process,
 															const std::vector<orb_main::async_proc_configuration_t>* async_procedures,
 															const std::vector<orb_main::daemon_proc_configuration_t>* daemon_procedures,
+															orb_main::CPU_SET io_scan_set, orb_main::CPU_SET others_set, orb_main::CPU_SET default_set,
 															const char* eth0, const char* eth1,
 															const char* param,
 															const char* lic,
@@ -64,7 +65,7 @@ std::shared_ptr<orb_main::io_control> start_orbment_routine(orb_main::LOCAL_DEVI
 		logger->async_regist_event(error_classification_t::orbment, 0, "start_orbment_routine", temp, false);
 
 		auto ctrl = std::make_shared<orb_main::io_control>(*parameters, variable_catalogue, io_list,
-				local_dev_init, remote_dev_init, io_pre_process, io_process, logger);
+				local_dev_init, remote_dev_init, io_pre_process, io_process, io_scan_set, others_set, default_set, logger);
 
 		if(async_procedures != nullptr)
 		{
@@ -260,6 +261,30 @@ std::shared_ptr<orb_devices::r_ec92_device> RJ71EC92_2(uint32_t base, const std:
 std::shared_ptr<orb_peripheral::cip_assembly_io> CIP_MESSAGE_IO(const orb_utility::IPv4_STRING ip, uint16_t port, int32_t sync_priority, int32_t sig_idx,
 		int32_t timeout, int32_t interval, uint16_t input_Length, uint16_t output_length){
 	return orb_peripheral::cip_assembly_io::CIP_MESSAGE_IO(ip, port, sync_priority, sig_idx, timeout, interval, input_Length, output_length);
+}
+
+std::shared_ptr<orb_devices::r_shm_device> R_SHM_DEVICE(uint32_t base, SHM_SIZE_T size){
+	switch(size)
+	{
+	case SHM_SIZE_T::Rx1k_Tx1k:
+		return orb_devices::r_shm_device::SHM_PDO_1K_1K(base);
+	case SHM_SIZE_T::Rx2k_Tx2k:
+		return orb_devices::r_shm_device::SHM_PDO_2K_2K(base);
+	case SHM_SIZE_T::Rx4k_Tx4k:
+		return orb_devices::r_shm_device::SHM_PDO_4K_4K(base);
+	case SHM_SIZE_T::Rx8k_Tx8k:
+		return orb_devices::r_shm_device::SHM_PDO_8K_8K(base);
+	case SHM_SIZE_T::Rx16k_Tx16k:
+		return orb_devices::r_shm_device::SHM_PDO_16K_16K(base);
+	case SHM_SIZE_T::Rx32k_Tx32k:
+		return orb_devices::r_shm_device::SHM_PDO_32K_32K(base);
+	default:
+		return nullptr;
+	}
+}
+
+std::shared_ptr<orb_devices::r_shm_ecat_device> R_SHM_ECAT_IO_MASTER(uint32_t base, const std::vector<orb_devices::R_EC92_SLAVE_INDEX_INFO_T>& index){
+	return orb_devices::r_shm_ecat_device::SHM_ECAT_IO_MASTER(base, index);
 }
 
 

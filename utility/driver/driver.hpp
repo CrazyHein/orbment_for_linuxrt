@@ -11,6 +11,8 @@
 #include <unistd.h>
 #include <string.h>
 
+#include <sys/sysinfo.h>
+
 #ifdef MXRL
 
 #include <mxrl.h>
@@ -118,6 +120,30 @@ inline void get_serial_no(char* buf, size_t buf_size){
 #endif
 }
 
+inline void io_scan_cpu_set(cpu_set_t &set)
+{
+	CPU_ZERO(&set);
+	CPU_SET(0, &set);
+}
+
+inline void others_cpu_set(cpu_set_t &set)
+{
+	CPU_ZERO(&set);
+	if(get_nprocs() > 1)
+	{
+		for (auto i = 1; i < get_nprocs(); i++)
+			CPU_SET(i, &set);
+	}
+	else
+		CPU_SET(0, &set);
+}
+
+inline void default_cpu_set(cpu_set_t &set)
+{
+	CPU_ZERO(&set);
+	for (auto i = 0; i < get_nprocs(); i++)
+		CPU_SET(i, &set);
+}
 
 
 }

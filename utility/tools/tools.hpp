@@ -23,11 +23,6 @@ uint32_t timespec_to_ms(const struct timespec *t) noexcept;
 void ms_to_timespec(uint32_t ms, struct timespec *tspec) noexcept;
 void us_to_timespec(uint32_t us, struct timespec *tspec) noexcept;
 
-void io_scan_cpu_set(cpu_set_t &set);
-void others_cpu_set(cpu_set_t &set);
-void default_cpu_set(cpu_set_t &set);
-
-
 int __pthread_create__(pthread_t *__restrict __newthread,
 			   const pthread_attr_t *__restrict __attr,
 			   void *(*__start_routine) (void *), void *__restrict __arg);

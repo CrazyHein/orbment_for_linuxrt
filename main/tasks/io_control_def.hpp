@@ -9,6 +9,7 @@
 #define MAIN_TASKS_IO_CONTROL_DEF_HPP_
 
 #include <optional>
+#include <bits/cpu-set.h>
 
 #include "../../common/error_code.hpp"
 #include "../../common/exception.hpp"
@@ -90,6 +91,8 @@ typedef struct daemon_proc_configuration
 	uint32_t expected_execution_ms;
 	int32_t priority;
 }daemon_proc_configuration_t;
+
+typedef void (*CPU_SET)(cpu_set_t &set);
 }
 
 
