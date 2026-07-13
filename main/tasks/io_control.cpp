@@ -1085,10 +1085,6 @@ void io_control::_do_process_control(uint32_t us, uint32_t ms, uint32_t cycles, 
 		__pdo_manager_ptr->push_rx_pdo(us);
 
 	__pdo_manager_ptr->import_rx_pdo(us, ms, period_smp, period_max, period_min, duty_smp, duty_max, duty_min, __rcp_engine);
-	if(_user_io_process_routine != nullptr)
-	{
-		_user_io_process_routine(us, ms, cycles, period_smp, period_max, period_min);
-	}
 	for(auto &p: _async_procedures)
 	{
 		p.second->operate(us, ms, cycles, period_smp, period_max, period_min);
@@ -1096,6 +1092,10 @@ void io_control::_do_process_control(uint32_t us, uint32_t ms, uint32_t cycles, 
 	for(auto &p: _daemon_procedures)
 	{
 		p.second->operate();
+	}
+	if(_user_io_process_routine != nullptr)
+	{
+		_user_io_process_routine(us, ms, cycles, period_smp, period_max, period_min);
 	}
 	__pdo_manager_ptr->export_tx_pdo(us, ms, period_smp, period_max, period_min, duty_smp, duty_max, duty_min, __rcp_engine);
 	__pdo_manager_ptr->apply_intlks();
