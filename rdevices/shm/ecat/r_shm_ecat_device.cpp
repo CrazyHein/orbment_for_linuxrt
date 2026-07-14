@@ -95,12 +95,12 @@ void r_shm_ecat_device::read_slave_node_pdo_info(uint16_t addr, R_EC92_SLAVE_PDO
 
 void r_shm_ecat_device::read_tx_pdos(SHM_ECAT_DEVICE_PDO_IN_MAPPING_T *mapping)
 {
-	__shms.read_tx_data(0, 0, sizeof(SHM_ECAT_DEVICE_PDO_IN_MAPPING_T), (uint8_t*)mapping, 0);
+	__shms.read_tx_data(0, 0, sizeof(SHM_ECAT_DEVICE_PDO_IN_MAPPING_T), (uint8_t*)mapping);
 }
 
 void r_shm_ecat_device::write_rx_pdos(SHM_ECAT_DEVICE_PDO_OUT_MAPPING_T *mapping)
 {
-	__shms.write_rx_data(0, 0, sizeof(SHM_ECAT_DEVICE_PDO_OUT_MAPPING_T), (uint8_t*)mapping, 0);
+	__shms.write_rx_data(0, 0, sizeof(SHM_ECAT_DEVICE_PDO_OUT_MAPPING_T), (uint8_t*)mapping);
 }
 
 uint32_t r_shm_ecat_device::event_history(uint32_t num, R_EC92_EVENT_T *evts)
@@ -124,7 +124,7 @@ uint32_t r_shm_ecat_device::sdo_upload(uint32_t timeout, R_EC92_SDO_OBJECT_T* da
 		clock_gettime(CLOCK_MONOTONIC, &counter0);
 		while(true)
 		{
-			__shms.read_tx_data(1, 0, sizeof(__ctl_out.device_handshake_byte), (uint8_t*)&__ctl_out.device_handshake_byte, 0);
+			__shms.read_tx_data(1, 0, sizeof(__ctl_out.device_handshake_byte), (uint8_t*)&__ctl_out.device_handshake_byte);
 			clock_gettime(CLOCK_MONOTONIC, &counter1);
 			orb_utility::timespec_diff(&counter0, &counter1, &delta);
 			t = orb_utility::timespec_to_ms(&delta);
@@ -144,11 +144,11 @@ uint32_t r_shm_ecat_device::sdo_upload(uint32_t timeout, R_EC92_SDO_OBJECT_T* da
 			__ctl_in.host_handshake_byte ++;
 			__shms.write_rx_data(1, 0,
 					sizeof(__ctl_in.host_handshake_byte) + sizeof(__ctl_in.control_command) + sizeof(__ctl_in.upload_sdo),
-					(uint8_t*)&__ctl_in, 0);
+					(uint8_t*)&__ctl_in);
 
 			do{
 				nanosleep(&__polling_interval, nullptr);
-				__shms.read_tx_data(1, 0, sizeof(__ctl_out.device_handshake_byte), (uint8_t*)&__ctl_out.device_handshake_byte, 0);
+				__shms.read_tx_data(1, 0, sizeof(__ctl_out.device_handshake_byte), (uint8_t*)&__ctl_out.device_handshake_byte);
 				clock_gettime(CLOCK_MONOTONIC, &counter1);
 				orb_utility::timespec_diff(&counter0, &counter1, &delta);
 				t = orb_utility::timespec_to_ms(&delta);
@@ -158,7 +158,7 @@ uint32_t r_shm_ecat_device::sdo_upload(uint32_t timeout, R_EC92_SDO_OBJECT_T* da
 			{
 				__shms.read_tx_data(1, 0,
 						sizeof(__ctl_out.device_handshake_byte) + sizeof(__ctl_out.control_result) + sizeof(__ctl_out.upload_sdo),
-						(uint8_t*)&__ctl_out, 0);
+						(uint8_t*)&__ctl_out);
 				*data = __ctl_out.upload_sdo.sdo;
 				error = __ctl_out.upload_sdo.error;
 			}
@@ -202,7 +202,7 @@ uint32_t r_shm_ecat_device::sdo_download(uint32_t timeout, R_EC92_SDO_OBJECT_T* 
 		clock_gettime(CLOCK_MONOTONIC, &counter0);
 		while(true)
 		{
-			__shms.read_tx_data(1, 0, sizeof(__ctl_out.device_handshake_byte), (uint8_t*)&__ctl_out.device_handshake_byte, 0);
+			__shms.read_tx_data(1, 0, sizeof(__ctl_out.device_handshake_byte), (uint8_t*)&__ctl_out.device_handshake_byte);
 			clock_gettime(CLOCK_MONOTONIC, &counter1);
 			orb_utility::timespec_diff(&counter0, &counter1, &delta);
 			t = orb_utility::timespec_to_ms(&delta);
@@ -220,11 +220,11 @@ uint32_t r_shm_ecat_device::sdo_download(uint32_t timeout, R_EC92_SDO_OBJECT_T* 
 			__ctl_in.host_handshake_byte ++;
 			__shms.write_rx_data(1, 0,
 					sizeof(__ctl_in.host_handshake_byte) + sizeof(__ctl_in.control_command) + sizeof(__ctl_in.download_sdo),
-					(uint8_t*)&__ctl_in, 0);
+					(uint8_t*)&__ctl_in);
 
 			do{
 				nanosleep(&__polling_interval, nullptr);
-				__shms.read_tx_data(1, 0, sizeof(__ctl_out.device_handshake_byte), (uint8_t*)&__ctl_out.device_handshake_byte, 0);
+				__shms.read_tx_data(1, 0, sizeof(__ctl_out.device_handshake_byte), (uint8_t*)&__ctl_out.device_handshake_byte);
 				clock_gettime(CLOCK_MONOTONIC, &counter1);
 				orb_utility::timespec_diff(&counter0, &counter1, &delta);
 				t = orb_utility::timespec_to_ms(&delta);
@@ -234,7 +234,7 @@ uint32_t r_shm_ecat_device::sdo_download(uint32_t timeout, R_EC92_SDO_OBJECT_T* 
 			{
 				__shms.read_tx_data(1, 0,
 						sizeof(__ctl_out.device_handshake_byte) + sizeof(__ctl_out.control_result) + sizeof(__ctl_out.download_sdo),
-						(uint8_t*)&__ctl_out, 0);
+						(uint8_t*)&__ctl_out);
 				error = __ctl_out.download_sdo.error;
 			}
 			else

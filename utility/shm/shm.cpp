@@ -153,8 +153,10 @@ void shm::__sem_wait(int32_t timeout)
 {
 	int ret = 0;
 	timespec t;
-	if(timeout <= 0)
+	if(timeout < 0)
 		ret = sem_wait(__sem_id);
+	else if (timeout == 0)
+		ret = sem_trywait(__sem_id);
 	else
 	{
 		orb_utility::ms_to_timespec(timeout, &t);

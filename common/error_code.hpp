@@ -186,6 +186,13 @@ typedef enum class error_classification: uint16_t
 #define CIP_TRANS_ID_MISMATCH					((int32_t)(0x00030104))
 #define CIP_SEV_CODE_ID_MISMATCH				((int32_t)(0x00030105))
 
+#define MB_RTU_UNKNOWN_FUNC_CODE 				((int32_t)(0x00030111))
+#define MB_RTU_INSUFFICIENT_SYS_BUF 			((int32_t)(0x00030112))
+#define MB_RTU_CRC_CHECK_FAILED 				((int32_t)(0x00030113))
+#define MB_RTU_ILLEGAL_FRAME 					((int32_t)(0x00030114))
+#define MB_RTU_INSUFFICIENT_USER_BUF 			((int32_t)(0x00030115))
+#define MB_RTU_HEAD_MISMATCH 					((int32_t)(0x00030116))
+
 #define ILINK_INVALID_FRAME						((int32_t)(0x00050001))
 #define ILINK_PACKAGE_SIZE_OUT_OF_RANGE			((int32_t)(0x00050002))
 #define ILINK_PACKAGE_INDEX_OUT_OF_RANGE		((int32_t)(0x00050003))

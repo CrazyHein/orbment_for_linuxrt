@@ -41,8 +41,8 @@ void shm_generic_device_helper::exchange_process_data(const timespec& time, void
 
 	if(refresh_process_in && _dlink_device_io_attribute.process_in_size != 0)
 	{
-		__device_ptr->read_tx_data(0, 0, __tx_size, (uint8_t*)__process_in_data, 0);
-		__device_ptr->read_rx_data(0, 0, __rx_size, (uint8_t*)__process_in_data + __tx_size, 0);
+		__device_ptr->read_tx_data(0, 0, __tx_size, (uint8_t*)__process_in_data);
+		__device_ptr->read_rx_data(0, 0, __rx_size, (uint8_t*)__process_in_data + __tx_size);
 
 		__device_io_status.i_refresh_nsec = time.tv_nsec;
 		__device_io_status.i_refresh_sec = time.tv_sec;
@@ -114,7 +114,7 @@ void shm_generic_device_helper::exchange_process_data(const timespec& time, void
 				}
 			}
 		}
-		__device_ptr->write_rx_data(0, 0, __rx_size, (uint8_t*)pProcessOutData, 0);
+		__device_ptr->write_rx_data(0, 0, __rx_size, (uint8_t*)pProcessOutData);
 		__device_io_status.o_refresh_nsec = time.tv_nsec;
 		__device_io_status.o_refresh_sec = time.tv_sec;
 	}
@@ -142,7 +142,7 @@ void shm_generic_device_helper::process_out_data_migration(void *param, bool loc
 
 void shm_generic_device_helper::safe_state(void *param) noexcept
 {
-	__device_ptr->clear_rx_data(0, 0, __rx_size, 0);
+	__device_ptr->clear_rx_data(0, 0, __rx_size);
 }
 
 bool shm_generic_device_helper::append_side_band_rx(const DEVICE_SIDE_BAND_T &band) noexcept

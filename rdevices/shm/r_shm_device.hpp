@@ -38,10 +38,10 @@ public:
 	r_shm_device(uint32_t base, const std::vector<std::tuple<std::string, uint32_t, uint32_t>> &shms, R_MODEL_T id);
 	virtual ~r_shm_device();
 
-	void read_tx_data(uint32_t idx, uint32_t offset, uint32_t size, uint8_t* buf, int32_t timeout);
-	void write_rx_data(uint32_t idx, uint32_t offset, uint32_t size, uint8_t* buf, int32_t timeout);
-	void clear_rx_data(uint32_t idx, uint32_t offset, uint32_t size, int32_t timeout);
-	void read_rx_data(uint32_t idx, uint32_t offset, uint32_t size, uint8_t* buf, int32_t timeout);
+	void read_tx_data(uint32_t idx, uint32_t offset, uint32_t size, uint8_t* buf, int32_t timeout = -1);
+	void write_rx_data(uint32_t idx, uint32_t offset, uint32_t size, uint8_t* buf, int32_t timeout = -1);
+	void clear_rx_data(uint32_t idx, uint32_t offset, uint32_t size, int32_t timeout = -1);
+	void read_rx_data(uint32_t idx, uint32_t offset, uint32_t size, uint8_t* buf, int32_t timeout = -1);
 
 	uint32_t num_of_blks() const noexcept{
 		return __sizes.size();

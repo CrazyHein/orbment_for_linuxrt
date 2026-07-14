@@ -31,10 +31,10 @@ public:
 	shm& operator=(const shm&) = delete;
 	shm& operator=(shm&&) = delete;
 
-	void write(uint32_t offset, uint32_t size, uint8_t* buf, int32_t timeout);
-	void clear(uint32_t offset, uint32_t size, int32_t timeout);
-	void read(uint32_t offset, uint32_t size, uint8_t* buf, int32_t timeout);
-	void exchange(uint32_t rx_offset, uint32_t rx_size, uint8_t* rx_buf, uint32_t tx_offset, uint32_t tx_size, uint8_t* tx_buf, int32_t timeout);
+	void write(uint32_t offset, uint32_t size, uint8_t* buf, int32_t timeout = -1);
+	void clear(uint32_t offset, uint32_t size, int32_t timeout = -1);
+	void read(uint32_t offset, uint32_t size, uint8_t* buf, int32_t timeout = -1);
+	void exchange(uint32_t rx_offset, uint32_t rx_size, uint8_t* rx_buf, uint32_t tx_offset, uint32_t tx_size, uint8_t* tx_buf, int32_t timeout = -1);
 	uint32_t capacity() const noexcept{
 		return __size_in_bytes;
 	}
