@@ -30,6 +30,7 @@
 #include "../../rdevices/shm/r_shm_device.hpp"
 #include "../../rdevices/shm/ecat/r_shm_ecat_device.hpp"
 #include "../../peripheral/ip_device/cip/cip_assembly_io.hpp"
+#include "../../peripheral/serial_port_protocol/modbus_rtu/modbus_rtu_master.hpp"
 
 #include "../../common/error_code.hpp"
 #include "../../common/exception.hpp"
