@@ -12,22 +12,27 @@ using namespace orb_utility;
 
 namespace orb_peripheral_modbusrtu
 {
-master::master(uint8_t slv_idx,
-		const char* port,
+master::master(const char* port,
 		orb_utility::serial_port_baud_rate_t br, orb_utility::serial_port_data_bits_t db,
-		orb_utility::serial_port_stop_bits_t sb, orb_utility::serial_port_parity_bit_t pb): __slv_idx{slv_idx}
+		orb_utility::serial_port_stop_bits_t sb, orb_utility::serial_port_parity_bit_t pb): __ext_dev{false}
 {
 	__dev_handle = serial_port_open(port, br, db, sb, pb);
 }
 
+master::master(int32_t dev): __dev_handle{dev}, __ext_dev{true}
+{
+
+}
+
 master::~master()
 {
-	serial_port_close(__dev_handle);
+	if(__ext_dev == false)
+		serial_port_close(__dev_handle);
 	__dev_handle = -1;
 }
 
 
-EXCEPTION_CODE_T master::read_coils(uint16_t addr, uint16_t num, uint8_t *buf, size_t size, const timespec &timeout)
+EXCEPTION_CODE_T master::read_coils(uint8_t slv_idx, uint16_t addr, uint16_t num, uint8_t *buf, size_t size, const timespec &timeout)
 {
 	uint8_t r_slv_idx{};
 	FUNC_CODE_T r_func_code{};
@@ -37,15 +42,15 @@ EXCEPTION_CODE_T master::read_coils(uint16_t addr, uint16_t num, uint8_t *buf, s
 	{
 		timespec timeout_s = timeout;
 
-		__send_master_read_request(FUNC_CODE_T::READ_COILS, addr, num, &timeout_s);
+		__send_master_read_request(slv_idx, FUNC_CODE_T::READ_COILS, addr, num, &timeout_s);
 		auto data_len = __recv_slave_read_response(&r_slv_idx, &r_func_code, &ret, buf, size, &timeout_s);
 
 		if(ret == EXCEPTION_CODE_T::NO_ERROR && data_len != (size_t)(num / 8 + (num % 8 == 0? 0: 1)))
 			throw orbment_ex(error_classification_t::orbment, MB_RTU_HEAD_MISMATCH,
 					fmt::format("read_coils expected number of data bytes: {} vs actual number of received data bytes: {}", num / 8 + (num % 8 == 0? 0: 1), data_len));
-		if(r_slv_idx != __slv_idx || r_func_code != FUNC_CODE_T::READ_COILS)
+		if(r_slv_idx != slv_idx || r_func_code != FUNC_CODE_T::READ_COILS)
 			throw orbment_ex(error_classification_t::orbment, MB_RTU_HEAD_MISMATCH,
-					fmt::format("read_coils req slv_idx func: {} - {}, rsp slv_idx func: {} - {}.", __slv_idx, (uint8_t)FUNC_CODE_T::READ_COILS, r_slv_idx, (uint8_t)r_func_code));
+					fmt::format("read_coils req slv_idx func: {} - {}, rsp slv_idx func: {} - {}.", slv_idx, (uint8_t)FUNC_CODE_T::READ_COILS, r_slv_idx, (uint8_t)r_func_code));
 		return ret;
 	}
 	catch(...)
@@ -55,7 +60,7 @@ EXCEPTION_CODE_T master::read_coils(uint16_t addr, uint16_t num, uint8_t *buf, s
 	}
 }
 
-EXCEPTION_CODE_T master::read_discrete_inputs(uint16_t addr, uint16_t num, uint8_t *buf, size_t size, const timespec &timeout)
+EXCEPTION_CODE_T master::read_discrete_inputs(uint8_t slv_idx, uint16_t addr, uint16_t num, uint8_t *buf, size_t size, const timespec &timeout)
 {
 	uint8_t r_slv_idx{};
 	FUNC_CODE_T r_func_code{};
@@ -65,15 +70,15 @@ EXCEPTION_CODE_T master::read_discrete_inputs(uint16_t addr, uint16_t num, uint8
 	{
 		timespec timeout_s = timeout;
 
-		__send_master_read_request(FUNC_CODE_T::READ_DISCRETE_INPUTS, addr, num, &timeout_s);
+		__send_master_read_request(slv_idx, FUNC_CODE_T::READ_DISCRETE_INPUTS, addr, num, &timeout_s);
 		auto data_len = __recv_slave_read_response(&r_slv_idx, &r_func_code, &ret, buf, size, &timeout_s);
 
 		if(ret == EXCEPTION_CODE_T::NO_ERROR && data_len != (size_t)(num / 8 + (num % 8 == 0? 0: 1)))
 			throw orbment_ex(error_classification_t::orbment, MB_RTU_HEAD_MISMATCH,
 					fmt::format("read_discrete_inputs expected number of data bytes: {} vs actual number of received data bytes: {}", num / 8 + (num % 8 == 0? 0: 1), data_len));
-		if(r_slv_idx != __slv_idx || r_func_code != FUNC_CODE_T::READ_DISCRETE_INPUTS)
+		if(r_slv_idx != slv_idx || r_func_code != FUNC_CODE_T::READ_DISCRETE_INPUTS)
 			throw orbment_ex(error_classification_t::orbment, MB_RTU_HEAD_MISMATCH,
-					fmt::format("read_discrete_inputs req slv_idx func: {} - {}, rsp slv_idx func: {} - {}.", __slv_idx, (uint8_t)FUNC_CODE_T::READ_DISCRETE_INPUTS, r_slv_idx, (uint8_t)r_func_code));
+					fmt::format("read_discrete_inputs req slv_idx func: {} - {}, rsp slv_idx func: {} - {}.", slv_idx, (uint8_t)FUNC_CODE_T::READ_DISCRETE_INPUTS, r_slv_idx, (uint8_t)r_func_code));
 		return ret;
 	}
 	catch(...)
@@ -83,7 +88,7 @@ EXCEPTION_CODE_T master::read_discrete_inputs(uint16_t addr, uint16_t num, uint8
 	}
 }
 
-EXCEPTION_CODE_T master::read_holding_registers(uint16_t addr, uint16_t num, uint16_t *buf, size_t size, const timespec &timeout)
+EXCEPTION_CODE_T master::read_holding_registers(uint8_t slv_idx, uint16_t addr, uint16_t num, uint16_t *buf, size_t size, const timespec &timeout)
 {
 	uint8_t r_slv_idx{};
 	FUNC_CODE_T r_func_code{};
@@ -93,15 +98,15 @@ EXCEPTION_CODE_T master::read_holding_registers(uint16_t addr, uint16_t num, uin
 	{
 		timespec timeout_s = timeout;
 
-		__send_master_read_request(FUNC_CODE_T::READ_HOLDING_REGISTERS, addr, num, &timeout_s);
+		__send_master_read_request(slv_idx, FUNC_CODE_T::READ_HOLDING_REGISTERS, addr, num, &timeout_s);
 		auto data_len = __recv_slave_read_response(&r_slv_idx, &r_func_code, &ret, (uint8_t*)buf, size * 2, &timeout_s);
 
 		if(ret == EXCEPTION_CODE_T::NO_ERROR && data_len != num * 2)
 			throw orbment_ex(error_classification_t::orbment, MB_RTU_HEAD_MISMATCH,
 					fmt::format("read_holding_registers expected number of data bytes: {} vs actual number of received data bytes: {}", num * 2, data_len));
-		if(r_slv_idx != __slv_idx || r_func_code != FUNC_CODE_T::READ_HOLDING_REGISTERS)
+		if(r_slv_idx != slv_idx || r_func_code != FUNC_CODE_T::READ_HOLDING_REGISTERS)
 			throw orbment_ex(error_classification_t::orbment, MB_RTU_HEAD_MISMATCH,
-					fmt::format("read_holding_registers req slv_idx func: {} - {}, rsp slv_idx func: {} - {}.", __slv_idx, (uint8_t)FUNC_CODE_T::READ_HOLDING_REGISTERS, r_slv_idx, (uint8_t)r_func_code));
+					fmt::format("read_holding_registers req slv_idx func: {} - {}, rsp slv_idx func: {} - {}.", slv_idx, (uint8_t)FUNC_CODE_T::READ_HOLDING_REGISTERS, r_slv_idx, (uint8_t)r_func_code));
 		return ret;
 	}
 	catch(...)
@@ -111,7 +116,7 @@ EXCEPTION_CODE_T master::read_holding_registers(uint16_t addr, uint16_t num, uin
 	}
 }
 
-EXCEPTION_CODE_T master::read_input_registers(uint16_t addr, uint16_t num, uint16_t *buf, size_t size, const timespec &timeout)
+EXCEPTION_CODE_T master::read_input_registers(uint8_t slv_idx, uint16_t addr, uint16_t num, uint16_t *buf, size_t size, const timespec &timeout)
 {
 	uint8_t r_slv_idx{};
 	FUNC_CODE_T r_func_code{};
@@ -121,15 +126,15 @@ EXCEPTION_CODE_T master::read_input_registers(uint16_t addr, uint16_t num, uint1
 	{
 		timespec timeout_s = timeout;
 
-		__send_master_read_request(FUNC_CODE_T::READ_INPUT_REGISTERS, addr, num, &timeout_s);
+		__send_master_read_request(slv_idx, FUNC_CODE_T::READ_INPUT_REGISTERS, addr, num, &timeout_s);
 		auto data_len = __recv_slave_read_response(&r_slv_idx, &r_func_code, &ret, (uint8_t*)buf, size * 2, &timeout_s);
 
 		if(ret == EXCEPTION_CODE_T::NO_ERROR && data_len != num * 2)
 			throw orbment_ex(error_classification_t::orbment, MB_RTU_HEAD_MISMATCH,
 					fmt::format("read_input_registers expected number of data bytes: {} vs actual number of received data bytes: {}", num * 2, data_len));
-		if(r_slv_idx != __slv_idx || r_func_code != FUNC_CODE_T::READ_INPUT_REGISTERS)
+		if(r_slv_idx != slv_idx || r_func_code != FUNC_CODE_T::READ_INPUT_REGISTERS)
 			throw orbment_ex(error_classification_t::orbment, MB_RTU_HEAD_MISMATCH,
-					fmt::format("read_input_registers req slv_idx func: {} - {}, rsp slv_idx func: {} - {}.", __slv_idx, (uint8_t)FUNC_CODE_T::READ_INPUT_REGISTERS, r_slv_idx, (uint8_t)r_func_code));
+					fmt::format("read_input_registers req slv_idx func: {} - {}, rsp slv_idx func: {} - {}.", slv_idx, (uint8_t)FUNC_CODE_T::READ_INPUT_REGISTERS, r_slv_idx, (uint8_t)r_func_code));
 		return ret;
 	}
 	catch(...)
@@ -139,7 +144,7 @@ EXCEPTION_CODE_T master::read_input_registers(uint16_t addr, uint16_t num, uint1
 	}
 }
 
-EXCEPTION_CODE_T master::write_single_coil(uint16_t addr, bool x, const timespec &timeout)
+EXCEPTION_CODE_T master::write_single_coil(uint8_t slv_idx, uint16_t addr, bool x, const timespec &timeout)
 {
 	uint8_t r_slv_idx{};
 	FUNC_CODE_T r_func_code{};
@@ -153,12 +158,12 @@ EXCEPTION_CODE_T master::write_single_coil(uint16_t addr, bool x, const timespec
 
 		uint16_t v = x? coil_on : coil_off;
 
-		__send_master_write_request(FUNC_CODE_T::WRITE_SINGLE_COIL, addr, 0, (uint8_t*)&v, 2, &timeout_s);
+		__send_master_write_request(slv_idx, FUNC_CODE_T::WRITE_SINGLE_COIL, addr, 0, (uint8_t*)&v, 2, &timeout_s);
 		__recv_slave_write_response(&r_slv_idx, &r_func_code, &ret, &r_addr, &r_data, &timeout_s);
 
-		if(r_slv_idx != __slv_idx || r_func_code != FUNC_CODE_T::WRITE_SINGLE_COIL)
+		if(r_slv_idx != slv_idx || r_func_code != FUNC_CODE_T::WRITE_SINGLE_COIL)
 			throw orbment_ex(error_classification_t::orbment, MB_RTU_HEAD_MISMATCH,
-					fmt::format("write_single_coil req slv_idx func: {} - {}, rsp slv_idx func: {} - {}.", __slv_idx, (uint8_t)FUNC_CODE_T::WRITE_SINGLE_COIL, r_slv_idx, (uint8_t)r_func_code));
+					fmt::format("write_single_coil req slv_idx func: {} - {}, rsp slv_idx func: {} - {}.", slv_idx, (uint8_t)FUNC_CODE_T::WRITE_SINGLE_COIL, r_slv_idx, (uint8_t)r_func_code));
 		if(ret == EXCEPTION_CODE_T::NO_ERROR && (r_addr != addr || r_data != v))
 			throw orbment_ex(error_classification_t::orbment, MB_RTU_HEAD_MISMATCH,
 					fmt::format("write_single_coil req addr data: {} - {:04x}, rsp addr data: {} - {:04x}.", addr, v, r_addr, r_data));
@@ -172,7 +177,7 @@ EXCEPTION_CODE_T master::write_single_coil(uint16_t addr, bool x, const timespec
 	}
 }
 
-EXCEPTION_CODE_T master::write_single_register(uint16_t addr, uint16_t data, const timespec &timeout)
+EXCEPTION_CODE_T master::write_single_register(uint8_t slv_idx, uint16_t addr, uint16_t data, const timespec &timeout)
 {
 	uint8_t r_slv_idx{};
 	FUNC_CODE_T r_func_code{};
@@ -184,12 +189,12 @@ EXCEPTION_CODE_T master::write_single_register(uint16_t addr, uint16_t data, con
 	{
 		timespec timeout_s = timeout;
 
-		__send_master_write_request(FUNC_CODE_T::WRITE_SINGLE_REGISTER, addr, 0, (uint8_t*)&data, 2, &timeout_s);
+		__send_master_write_request(slv_idx, FUNC_CODE_T::WRITE_SINGLE_REGISTER, addr, 0, (uint8_t*)&data, 2, &timeout_s);
 		__recv_slave_write_response(&r_slv_idx, &r_func_code, &ret, &r_addr, &r_data, &timeout_s);
 
-		if(r_slv_idx != __slv_idx || r_func_code != FUNC_CODE_T::WRITE_SINGLE_REGISTER)
+		if(r_slv_idx != slv_idx || r_func_code != FUNC_CODE_T::WRITE_SINGLE_REGISTER)
 			throw orbment_ex(error_classification_t::orbment, MB_RTU_HEAD_MISMATCH,
-					fmt::format("write_single_register req slv_idx func: {} - {}, rsp slv_idx func: {} - {}.", __slv_idx, (uint8_t)FUNC_CODE_T::WRITE_SINGLE_REGISTER, r_slv_idx, (uint8_t)r_func_code));
+					fmt::format("write_single_register req slv_idx func: {} - {}, rsp slv_idx func: {} - {}.", slv_idx, (uint8_t)FUNC_CODE_T::WRITE_SINGLE_REGISTER, r_slv_idx, (uint8_t)r_func_code));
 		if(ret == EXCEPTION_CODE_T::NO_ERROR && (r_addr != addr || r_data != data))
 			throw orbment_ex(error_classification_t::orbment, MB_RTU_HEAD_MISMATCH,
 					fmt::format("write_single_register req addr data: {} - {:04x}, rsp addr data: {} - {:04x}.", addr, data, r_addr, r_data));
@@ -203,7 +208,7 @@ EXCEPTION_CODE_T master::write_single_register(uint16_t addr, uint16_t data, con
 	}
 }
 
-EXCEPTION_CODE_T master::write_multiple_coils(uint16_t addr, uint16_t num, uint8_t *buf, size_t size, const timespec &timeout)
+EXCEPTION_CODE_T master::write_multiple_coils(uint8_t slv_idx, uint16_t addr, uint16_t num, uint8_t *buf, size_t size, const timespec &timeout)
 {
 	uint8_t r_slv_idx{};
 	FUNC_CODE_T r_func_code{};
@@ -215,12 +220,12 @@ EXCEPTION_CODE_T master::write_multiple_coils(uint16_t addr, uint16_t num, uint8
 	{
 		timespec timeout_s = timeout;
 
-		__send_master_write_request(FUNC_CODE_T::WRITE_MULTIPLE_COILS, addr, num, buf, size, &timeout_s);
+		__send_master_write_request(slv_idx, FUNC_CODE_T::WRITE_MULTIPLE_COILS, addr, num, buf, size, &timeout_s);
 		__recv_slave_write_response(&r_slv_idx, &r_func_code, &ret, &r_addr, &r_num, &timeout_s);
 
-		if(r_slv_idx != __slv_idx || r_func_code != FUNC_CODE_T::WRITE_MULTIPLE_COILS)
+		if(r_slv_idx != slv_idx || r_func_code != FUNC_CODE_T::WRITE_MULTIPLE_COILS)
 			throw orbment_ex(error_classification_t::orbment, MB_RTU_HEAD_MISMATCH,
-					fmt::format("write_multiple_coils req slv_idx func: {} - {}, rsp slv_idx func: {} - {}.", __slv_idx, (uint8_t)FUNC_CODE_T::WRITE_MULTIPLE_COILS, r_slv_idx, (uint8_t)r_func_code));
+					fmt::format("write_multiple_coils req slv_idx func: {} - {}, rsp slv_idx func: {} - {}.", slv_idx, (uint8_t)FUNC_CODE_T::WRITE_MULTIPLE_COILS, r_slv_idx, (uint8_t)r_func_code));
 		if(ret == EXCEPTION_CODE_T::NO_ERROR && (r_addr != addr || r_num != num))
 			throw orbment_ex(error_classification_t::orbment, MB_RTU_HEAD_MISMATCH,
 					fmt::format("write_multiple_coils req addr num: {} - {}, rsp addr num: {} - {}.", addr, num, r_addr, r_num));
@@ -233,7 +238,7 @@ EXCEPTION_CODE_T master::write_multiple_coils(uint16_t addr, uint16_t num, uint8
 		throw;
 	}
 }
-EXCEPTION_CODE_T master::write_multiple_registers(uint16_t addr, uint16_t num, uint16_t *buf, size_t size, const timespec &timeout)
+EXCEPTION_CODE_T master::write_multiple_registers(uint8_t slv_idx, uint16_t addr, uint16_t num, uint16_t *buf, size_t size, const timespec &timeout)
 {
 	uint8_t r_slv_idx{};
 	FUNC_CODE_T r_func_code{};
@@ -245,12 +250,12 @@ EXCEPTION_CODE_T master::write_multiple_registers(uint16_t addr, uint16_t num, u
 	{
 		timespec timeout_s = timeout;
 
-		__send_master_write_request(FUNC_CODE_T::WRITE_MULTIPLE_REGISTERS, addr, num, (uint8_t*)buf, size * 2, &timeout_s);
+		__send_master_write_request(slv_idx, FUNC_CODE_T::WRITE_MULTIPLE_REGISTERS, addr, num, (uint8_t*)buf, size * 2, &timeout_s);
 		__recv_slave_write_response(&r_slv_idx, &r_func_code, &ret, &r_addr, &r_num, &timeout_s);
 
-		if(r_slv_idx != __slv_idx || r_func_code != FUNC_CODE_T::WRITE_MULTIPLE_REGISTERS)
+		if(r_slv_idx != slv_idx || r_func_code != FUNC_CODE_T::WRITE_MULTIPLE_REGISTERS)
 			throw orbment_ex(error_classification_t::orbment, MB_RTU_HEAD_MISMATCH,
-					fmt::format("write_multiple_registers req slv_idx func: {} - {}, rsp slv_idx func: {} - {}.", __slv_idx, (uint8_t)FUNC_CODE_T::WRITE_MULTIPLE_REGISTERS, r_slv_idx, (uint8_t)r_func_code));
+					fmt::format("write_multiple_registers req slv_idx func: {} - {}, rsp slv_idx func: {} - {}.", slv_idx, (uint8_t)FUNC_CODE_T::WRITE_MULTIPLE_REGISTERS, r_slv_idx, (uint8_t)r_func_code));
 		if(ret == EXCEPTION_CODE_T::NO_ERROR && (r_addr != addr || r_num != num))
 			throw orbment_ex(error_classification_t::orbment, MB_RTU_HEAD_MISMATCH,
 					fmt::format("write_multiple_registers req addr num: {} - {}, rsp addr num: {} - {}.", addr, num, r_addr, r_num));
@@ -264,7 +269,7 @@ EXCEPTION_CODE_T master::write_multiple_registers(uint16_t addr, uint16_t num, u
 	}
 }
 
-size_t master::__build_master_read_request(FUNC_CODE_T func, uint16_t addr, uint16_t num)
+size_t master::__build_master_read_request(uint8_t slv_idx, FUNC_CODE_T func, uint16_t addr, uint16_t num)
 {
 	size_t ret = 0;
 	MASTER_READ_REQ_HEADER_T *req_header_ptr = (MASTER_READ_REQ_HEADER_T*)__buf;
@@ -288,7 +293,7 @@ size_t master::__build_master_read_request(FUNC_CODE_T func, uint16_t addr, uint
 
 	if(ret + 2 > sizeof(__buf))
 		throw orbment_ex(error_classification_t::orbment, MB_RTU_INSUFFICIENT_SYS_BUF);
-	req_header_ptr->slv_idx = __slv_idx;
+	req_header_ptr->slv_idx = slv_idx;
 	req_header_ptr->func = func;
 	req_header_ptr->addr = utility::swap_endian(addr);
 	req_header_ptr->num = utility::swap_endian(num);
@@ -299,9 +304,9 @@ size_t master::__build_master_read_request(FUNC_CODE_T func, uint16_t addr, uint
 	return ret + 2;
 }
 
-void master::__send_master_read_request(FUNC_CODE_T func, uint16_t addr, uint16_t num, timespec *timeout)
+void master::__send_master_read_request(uint8_t slv_idx, FUNC_CODE_T func, uint16_t addr, uint16_t num, timespec *timeout)
 {
-	auto len = __build_master_read_request(func, addr, num);
+	auto len = __build_master_read_request(slv_idx, func, addr, num);
 	serial_port_send(__dev_handle, __buf, len, timeout);
 }
 
@@ -357,7 +362,7 @@ size_t master::__recv_slave_read_response(uint8_t *slv_idx, FUNC_CODE_T *func, E
 	return data_len;
 }
 
-size_t master::__build_master_write_request(FUNC_CODE_T func, uint16_t addr, uint16_t num, uint8_t *buf, size_t size)
+size_t master::__build_master_write_request(uint8_t slv_idx, FUNC_CODE_T func, uint16_t addr, uint16_t num, uint8_t *buf, size_t size)
 {
 	size_t ret = 0;
 	size_t data_len = 0;
@@ -402,7 +407,7 @@ size_t master::__build_master_write_request(FUNC_CODE_T func, uint16_t addr, uin
 		throw orbment_ex(error_classification_t::orbment, MB_RTU_INSUFFICIENT_USER_BUF);
 	if(ret + 2 > sizeof(__buf))
 		throw orbment_ex(error_classification_t::orbment, MB_RTU_INSUFFICIENT_SYS_BUF);
-	req_s_header_ptr->slv_idx = __slv_idx;
+	req_s_header_ptr->slv_idx = slv_idx;
 	req_s_header_ptr->func = func;
 	req_s_header_ptr->addr = utility::swap_endian(addr);
 
@@ -422,9 +427,9 @@ size_t master::__build_master_write_request(FUNC_CODE_T func, uint16_t addr, uin
 	return ret + 2;
 }
 
-void master::__send_master_write_request(FUNC_CODE_T func, uint16_t addr, uint16_t num, uint8_t *buf, size_t size, timespec *timeout)
+void master::__send_master_write_request(uint8_t slv_idx, FUNC_CODE_T func, uint16_t addr, uint16_t num, uint8_t *buf, size_t size, timespec *timeout)
 {
-	auto len = __build_master_write_request(func, addr, num, buf, size);
+	auto len = __build_master_write_request(slv_idx, func, addr, num, buf, size);
 	serial_port_send(__dev_handle, __buf, len, timeout);
 }
 

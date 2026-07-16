@@ -129,7 +129,8 @@ std::shared_ptr<orb_devices::r_shm_device> R_SHM_DEVICE(uint32_t base, SHM_SIZE_
 
 std::shared_ptr<orb_devices::r_shm_ecat_device> R_SHM_ECAT_IO_MASTER(uint32_t base, const std::vector<orb_devices::R_EC92_SLAVE_INDEX_INFO_T>& index);
 
-std::shared_ptr<orb_peripheral_modbusrtu::master> MODBUS_RTU_MASTER(uint8_t slv_idx, const char* port, orb_utility::serial_port_baud_rate_t br, orb_utility::serial_port_data_bits_t db, orb_utility::serial_port_stop_bits_t sb, orb_utility::serial_port_parity_bit_t pb);
+std::shared_ptr<orb_peripheral_modbusrtu::master> MODBUS_RTU_MASTER_1(const char* port, orb_utility::serial_port_baud_rate_t br, orb_utility::serial_port_data_bits_t db, orb_utility::serial_port_stop_bits_t sb, orb_utility::serial_port_parity_bit_t pb);
+std::shared_ptr<orb_peripheral_modbusrtu::master> MODBUS_RTU_MASTER_2(int32_t dev);
 }
 
 }
