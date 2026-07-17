@@ -193,6 +193,14 @@ typedef enum class error_classification: uint16_t
 #define MB_RTU_INSUFFICIENT_USER_BUF 			((int32_t)(0x00030115))
 #define MB_RTU_HEAD_MISMATCH 					((int32_t)(0x00030116))
 
+#define MB_TCP_UNKNOWN_PROTOCOL_ID				((int32_t)(0x00030121))
+#define MB_TCP_INVALID_PDU_DATA_LENGTH			((int32_t)(0x00030122))
+#define MB_TCP_UNKNOWN_FUNC_CODE				((int32_t)(0x00030123))
+#define MB_TCP_INSUFFICIENT_SYS_BUF 			((int32_t)(0x00030124))
+#define MB_TCP_INSUFFICIENT_USER_BUF 			((int32_t)(0x00030125))
+#define MB_TCP_ILLEGAL_PARAMETERS 				((int32_t)(0x00030126))
+#define MB_TCP_HEAD_MISMATCH 					((int32_t)(0x00030127))
+
 #define ILINK_INVALID_FRAME						((int32_t)(0x00050001))
 #define ILINK_PACKAGE_SIZE_OUT_OF_RANGE			((int32_t)(0x00050002))
 #define ILINK_PACKAGE_INDEX_OUT_OF_RANGE		((int32_t)(0x00050003))

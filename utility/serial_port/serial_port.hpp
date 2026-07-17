@@ -69,6 +69,9 @@ typedef enum class serial_port_parity_bit
 	ODD			= 0001000,
 }serial_port_parity_bit_t;
 
+extern "C"
+{
+
 int32_t serial_port_open(const char* port,
 		serial_port_baud_rate_t baud_rate, serial_port_data_bits_t data_bits,
 		serial_port_stop_bits_t stop_bits, serial_port_parity_bit_t parity_bit);
@@ -80,6 +83,8 @@ void serial_port_recv(int32_t fd, uint8_t* buffer, int32_t size, timespec *timeo
 void serial_port_send(int32_t fd, const uint8_t* buffer, int32_t size, timespec *timeout);
 
 void serial_port_clr(int32_t fd, int32_t timeout) noexcept;
+
+}
 
 }
 

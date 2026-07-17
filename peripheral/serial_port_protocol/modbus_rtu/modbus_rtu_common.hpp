@@ -141,8 +141,8 @@ public:
 		return  (x << 8) | (x >> 8);
 	}
 
-	static constexpr int32_t word_bacth_limit = 126;
-	static constexpr int32_t discrete_bacth_limit = 126*16;
+	static constexpr size_t word_bacth_limit = 126;
+	static constexpr size_t discrete_bacth_limit = 126*16;
 };
 
 

@@ -19,6 +19,9 @@ namespace orb_utility
 typedef char IPv4_STRING[INET_ADDRSTRLEN];
 typedef uint8_t PHY_ADDR[ETH_ALEN];
 
+extern "C"
+{
+
 uint32_t whether_ip_is_valid(const IPv4_STRING ip);
 
 uint64_t make_ip_port_address(const char* ip, uint16_t port) noexcept;
@@ -48,6 +51,7 @@ void socket_send(int32_t handle, const uint8_t* buffer, int32_t size, timespec *
 void socket_send_in_segments(int32_t handle, const uint8_t* buffer, int32_t size, timespec *timeout, int32_t segment = 1460);
 
 void socket_clr(int32_t handle, int32_t timeout) noexcept;
+}
 }
 
 

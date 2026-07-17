@@ -131,6 +131,9 @@ std::shared_ptr<orb_devices::r_shm_ecat_device> R_SHM_ECAT_IO_MASTER(uint32_t ba
 
 std::shared_ptr<orb_peripheral_modbusrtu::master> MODBUS_RTU_MASTER_1(const char* port, orb_utility::serial_port_baud_rate_t br, orb_utility::serial_port_data_bits_t db, orb_utility::serial_port_stop_bits_t sb, orb_utility::serial_port_parity_bit_t pb);
 std::shared_ptr<orb_peripheral_modbusrtu::master> MODBUS_RTU_MASTER_2(int32_t dev);
+
+std::shared_ptr<orb_peripheral_modbustcp::master> MODBUS_TCP_MASTER(int32_t dev);
+
 }
 
 }

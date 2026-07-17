@@ -295,4 +295,8 @@ std::shared_ptr<orb_peripheral_modbusrtu::master> MODBUS_RTU_MASTER_2(int32_t de
 	return std::make_shared<orb_peripheral_modbusrtu::master>(dev);
 }
 
+std::shared_ptr<orb_peripheral_modbustcp::master> MODBUS_TCP_MASTER(int32_t dev){
+	return std::make_shared<orb_peripheral_modbustcp::master>(dev, nullptr);
+}
+
 }
