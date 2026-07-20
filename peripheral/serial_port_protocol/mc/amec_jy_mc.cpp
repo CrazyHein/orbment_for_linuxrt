@@ -278,7 +278,7 @@ size_t mc_master::__build_read_request(uint16_t addr, uint8_t num)
 
 	READ_REQ_T *req_ptr = (READ_REQ_T*)__buf;
 	memcpy(req_ptr->header.cmd, __word_read, sizeof(__word_read));
-	__dev_addr_to_ascii(addr, req_ptr->header.device_name);
+	__reg_addr_to_ascii(addr, req_ptr->header.device_name);
 	__uint8_to_ascii(num, req_ptr->header.device_num);
 	__cal_sum(__buf, 1, sizeof(REQ_HEADER_T) - 1, req_ptr->suffix.check_sum);
 	req_ptr->suffix.cr = __cr;
@@ -294,7 +294,7 @@ size_t mc_master::__build_write_request(uint16_t addr, uint16_t *buf, size_t siz
 
 	WRITE_REQ_HEADER *req_ptr = (WRITE_REQ_HEADER*)__buf;
 	memcpy(req_ptr->header.cmd, __word_write, sizeof(__word_write));
-	__dev_addr_to_ascii(addr, req_ptr->header.device_name);
+	__reg_addr_to_ascii(addr, req_ptr->header.device_name);
 	__uint8_to_ascii(size, req_ptr->header.device_num);
 	req_ptr->sep2 = __sep;
 

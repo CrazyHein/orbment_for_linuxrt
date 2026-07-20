@@ -153,7 +153,7 @@ private:
 		return (__ascii_to_number(buf[0]) << 4) + __ascii_to_number(buf[1]);
 	}
 
-	static void __dev_addr_to_ascii(uint16_t addr, uint8_t* buf){
+	static void __reg_addr_to_ascii(uint16_t addr, uint8_t* buf){
 		buf[0] = 'D';
 		buf[1] = __number_to_ascii(addr / 10000);
 		buf[2] = __number_to_ascii((addr % 10000) / 1000);
@@ -183,13 +183,13 @@ private:
 		__uint8_to_ascii(sum, ret);
 	}
 
-	static uint16_t value_float_to_binary(float x){
-		auto v = std::clamp<float>(x, -3276.7, 3276.7);
-		return v >= 0 ? (uint16_t)(v * 10) : 0x8000 | (uint16_t)fabs(v * 10);
+	static int16_t value_float_to_binary(float x){
+		auto v = std::clamp<float>(x, -3276.8, 3276.7);
+		return v * 10;
 	}
 
-	static float value_binary_to_float(uint16_t x){
-		return (x & 0x8000) == 0 ? x / 10.0 : 0 - (x & 0x7FFF) / 10.0;
+	static float value_binary_to_float(int16_t x){
+		return x / 10.0;
 	}
 
 	void __init_header();
