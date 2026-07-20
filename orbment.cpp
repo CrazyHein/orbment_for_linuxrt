@@ -299,4 +299,12 @@ std::shared_ptr<orb_peripheral_modbustcp::master> MODBUS_TCP_MASTER(int32_t dev)
 	return std::make_shared<orb_peripheral_modbustcp::master>(dev, nullptr);
 }
 
+std::shared_ptr<orb_peripheral_amecjy::mc_master> JY_MC_MASTER_1(const char* port, orb_utility::serial_port_baud_rate_t br, orb_utility::serial_port_data_bits_t db, orb_utility::serial_port_stop_bits_t sb, orb_utility::serial_port_parity_bit_t pb){
+	return std::make_shared<orb_peripheral_amecjy::mc_master>(port, br, db, sb, pb);
+}
+
+std::shared_ptr<orb_peripheral_amecjy::mc_master> JY_MC_MASTER_2(int32_t dev){
+	return std::make_shared<orb_peripheral_amecjy::mc_master>(dev);
+}
+
 }

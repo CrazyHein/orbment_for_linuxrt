@@ -31,6 +31,7 @@
 #include "../../rdevices/shm/ecat/r_shm_ecat_device.hpp"
 #include "../../peripheral/ip_device/cip/cip_assembly_io.hpp"
 #include "../../peripheral/serial_port_protocol/modbus_rtu/modbus_rtu_master.hpp"
+#include "../../peripheral/serial_port_protocol/mc/amec_jy_mc.hpp"
 #include "../../peripheral/ip_protocol/modbus_tcp/modbus_tcp_master.hpp"
 
 #include "../../common/error_code.hpp"

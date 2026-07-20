@@ -201,6 +201,13 @@ typedef enum class error_classification: uint16_t
 #define MB_TCP_ILLEGAL_PARAMETERS 				((int32_t)(0x00030126))
 #define MB_TCP_HEAD_MISMATCH 					((int32_t)(0x00030127))
 
+#define AMECJY_MC_INSUFFICIENT_SYS_BUF			((int32_t)(0x00030131))
+#define AMECJY_MC_RECV_DATA_CORRUPTION			((int32_t)(0x00030132))
+#define AMECJY_MC_BATCH_SIZE_OUT_OF_RANGE		((int32_t)(0x00030133))
+#define AMECJY_MC_INSUFFICIENT_USER_BUF 		((int32_t)(0x00030134))
+#define AMECJY_MC_ILLEGAL_FRAME 				((int32_t)(0x00030135))
+#define AMECJY_MC_HEAD_MISMATCH					((int32_t)(0x00030136))
+
 #define ILINK_INVALID_FRAME						((int32_t)(0x00050001))
 #define ILINK_PACKAGE_SIZE_OUT_OF_RANGE			((int32_t)(0x00050002))
 #define ILINK_PACKAGE_INDEX_OUT_OF_RANGE		((int32_t)(0x00050003))
