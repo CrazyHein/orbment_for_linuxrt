@@ -19,12 +19,24 @@ namespace orb_devices
 {
 #pragma pack(2)
 
-typedef struct UNIT_INFO
+typedef struct UNIT_INFO1
 {
-	uint16_t bits : 4;
-	uint16_t category : 4;
-	uint16_t reserved : 12;
-}UNIT_INFO_T;
+	uint16_t reserved 	: 14;
+	uint16_t series 	: 1;
+	uint16_t installed 	: 1;
+}UNIT_INFO1_T;
+
+typedef struct UNIT_INFO2
+{
+	uint16_t bits 		: 4;
+	uint16_t category 	: 4;
+	uint16_t reserved 	: 8;
+}UNIT_INFO2_T;
+
+typedef struct UNIT_INFO3
+{
+	uint16_t reserved;
+}UNIT_INFO3_T;
 
 #pragma pack()
 

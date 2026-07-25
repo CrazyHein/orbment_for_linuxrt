@@ -307,4 +307,12 @@ std::shared_ptr<orb_peripheral_amecjy::mc_master> JY_MC_MASTER_2(int32_t dev){
 	return std::make_shared<orb_peripheral_amecjy::mc_master>(dev);
 }
 
+std::shared_ptr<orb_peripheral_comet::ua4_master> UA4_MASTER_1(const char* port, orb_utility::serial_port_baud_rate_t br, orb_utility::serial_port_data_bits_t db, orb_utility::serial_port_stop_bits_t sb, orb_utility::serial_port_parity_bit_t pb){
+	return std::make_shared<orb_peripheral_comet::ua4_master>(port, br, db, sb, pb);
+}
+
+std::shared_ptr<orb_peripheral_comet::ua4_master> UA4_MASTER_2(int32_t dev){
+	return std::make_shared<orb_peripheral_comet::ua4_master>(dev);
+}
+
 }

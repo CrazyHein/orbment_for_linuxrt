@@ -11,6 +11,7 @@
 #include <math.h>
 #include <algorithm>
 #include <tools/tools.hpp>
+#include <serial_port/serial_port.hpp>
 
 #include "amec_jy_mc_def.hpp"
 

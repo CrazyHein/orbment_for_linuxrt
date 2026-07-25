@@ -208,6 +208,8 @@ typedef enum class error_classification: uint16_t
 #define AMECJY_MC_ILLEGAL_FRAME 				((int32_t)(0x00030135))
 #define AMECJY_MC_HEAD_MISMATCH					((int32_t)(0x00030136))
 
+#define COMET_ACK_NOT_MATCH						((int32_t)(0x00030141))
+
 #define ILINK_INVALID_FRAME						((int32_t)(0x00050001))
 #define ILINK_PACKAGE_SIZE_OUT_OF_RANGE			((int32_t)(0x00050002))
 #define ILINK_PACKAGE_INDEX_OUT_OF_RANGE		((int32_t)(0x00050003))

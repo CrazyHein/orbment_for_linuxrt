@@ -6,7 +6,6 @@
  */
 #include <spdlog/fmt/fmt.h>
 #include <spdlog/fmt/ranges.h>
-#include <serial_port/serial_port.hpp>
 
 #include "amec_jy_mc.hpp"
 
