@@ -57,11 +57,11 @@ uint16_t mc_master::read_batch(uint16_t addr, uint16_t num, uint16_t *buf, size_
 		{
 			EXCEPTION_RSP *exrsp_header_ptr = (EXCEPTION_RSP*)__buf;
 			if(memcmp(exrsp_header_ptr->exception.cmd, __word_read, sizeof(__word_read)))
-				throw orbment_ex(error_classification_t::orbment, AMECJY_MC_HEAD_MISMATCH, fmt::format("(Exception Response)Command word mismatch: {:#02x} vs {:#02x}.", __word_read, exrsp_header_ptr->exception.cmd));
+				throw orbment_ex(error_classification_t::orbment, AMECJY_MC_HEAD_MISMATCH, fmt::format("(Exception Response)Command word mismatch: {} vs {}.", __word_read, exrsp_header_ptr->exception.cmd));
 			ret= __ascii_to_register_value(exrsp_header_ptr->exception.ec1);
 		}
 		else
-			throw orbment_ex(error_classification_t::orbment, AMECJY_MC_ILLEGAL_FRAME, fmt::format("Received an illegal data frame: return code = {:#02x}, data_len = {}.", rsp_header_ptr->ret, rlen));
+			throw orbment_ex(error_classification_t::orbment, AMECJY_MC_ILLEGAL_FRAME, fmt::format("Received an illegal data frame: return code = {}, data_len = {}.", rsp_header_ptr->ret, rlen));
 
 		return ret;
 	}
@@ -92,11 +92,11 @@ uint16_t mc_master::write_batch(uint16_t addr, uint16_t num, uint16_t *buf, size
 		{
 			EXCEPTION_RSP *exrsp_header_ptr = (EXCEPTION_RSP*)__buf;
 			if(memcmp(exrsp_header_ptr->exception.cmd, __word_write, sizeof(__word_write)))
-				throw orbment_ex(error_classification_t::orbment, AMECJY_MC_HEAD_MISMATCH, fmt::format("(Exception Response)Command word mismatch: {:#02x} vs {:#02x}.", __word_write, exrsp_header_ptr->exception.cmd));
+				throw orbment_ex(error_classification_t::orbment, AMECJY_MC_HEAD_MISMATCH, fmt::format("(Exception Response)Command word mismatch: {} vs {}.", __word_write, exrsp_header_ptr->exception.cmd));
 			ret= __ascii_to_register_value(exrsp_header_ptr->exception.ec1);
 		}
 		else
-			throw orbment_ex(error_classification_t::orbment, AMECJY_MC_ILLEGAL_FRAME, fmt::format("Received an illegal data frame: return code = {:#02x}, data_len = {}.", rsp_header_ptr->ret, rlen));
+			throw orbment_ex(error_classification_t::orbment, AMECJY_MC_ILLEGAL_FRAME, fmt::format("Received an illegal data frame: return code = {}, data_len = {}.", rsp_header_ptr->ret, rlen));
 		return ret;
 	}
 	catch(...)
