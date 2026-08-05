@@ -24,10 +24,17 @@ public:
 	explicit d_registers(const char* name, size_t size_in_word = 1024 * 1024);
 	virtual ~d_registers();
 
+	uint16_t batch_check(size_t offset, size_t size, uint16_t buffer_size) noexcept;
 	uint16_t batch_read_in_word(size_t offset, size_t size, uint16_t* buffer_ptr, uint16_t buffer_size) noexcept;
 	uint16_t batch_write_in_word(size_t offset, size_t size, uint16_t* buffer_ptr, uint16_t buffer_size) noexcept;
+	uint16_t batch_read_in_word_(size_t offset, size_t size, uint16_t* buffer_ptr, uint16_t buffer_size) noexcept;
+	uint16_t batch_write_in_word_(size_t offset, size_t size, uint16_t* buffer_ptr, uint16_t buffer_size) noexcept;
+
+	uint16_t block_check(const memory_block_t *blks, size_t num_of_blks) noexcept;
 	uint16_t block_read(memory_block_t *blks, size_t num_of_blks) noexcept;
-	uint16_t block_write(memory_block_t *blks, size_t num_of_blks) noexcept;
+	uint16_t block_write(const memory_block_t *blks, size_t num_of_blks) noexcept;
+	uint16_t block_read_(memory_block_t *blks, size_t num_of_blks) noexcept;
+	uint16_t block_write_(const memory_block_t *blks, size_t num_of_blks) noexcept;
 
 	size_t size() const noexcept{
 		return __data_size;

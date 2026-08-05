@@ -315,6 +315,7 @@ typedef enum class error_classification: uint16_t
 #define SLMP_DEV_ADDR_OUT_OF_RANGE				((int32_t)(0x00060007))
 #define SLMP_DEV_NUM_OUT_OF_RANGE				((int32_t)(0x00060008))
 #define SLMP_DEV_CODE_OUT_OF_RANGE				((int32_t)(0x00060009))
+#define SLMP_DEV_BLK_OUT_OF_RANGE				((int32_t)(0x0006000A))
 
 
 #define SLMP_SERVER_IS_RUNNING					((int32_t)(0x00060901))

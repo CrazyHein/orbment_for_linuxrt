@@ -53,33 +53,51 @@ void d_registers::__clean() noexcept
 		delete[] __data_ptr;
 }
 
-uint16_t d_registers::batch_read_in_word(size_t offset, size_t size, uint16_t* buffer_ptr, uint16_t buffer_size) noexcept
+uint16_t d_registers::batch_check(size_t offset, size_t size, uint16_t buffer_size) noexcept
 {
 	if(offset + size > __data_size || offset >= __data_size)
 		return 0xFFFF & SLMP_DEV_ADDR_OUT_OF_RANGE;
 	if(size > buffer_size)
 		return 0xFFFF & SLMP_INSUFFICIENT_BUFFER_SPACE;
 
+	return 0xFFFF & ORBMENT_OK;
+}
+
+uint16_t d_registers::batch_read_in_word(size_t offset, size_t size, uint16_t* buffer_ptr, uint16_t buffer_size) noexcept
+{
+	auto ret = batch_check(offset, size, buffer_size);
+	if(ret != (0xFFFF & ORBMENT_OK))
+		return ret;
+
+	return batch_read_in_word_(offset, size, buffer_ptr, buffer_size);
+}
+
+uint16_t d_registers::batch_write_in_word(size_t offset, size_t size, uint16_t* buffer_ptr, uint16_t buffer_size) noexcept
+{
+	auto ret = batch_check(offset, size, buffer_size);
+	if(ret != (0xFFFF & ORBMENT_OK))
+		return ret;
+
+	return batch_write_in_word_(offset, size, buffer_ptr, buffer_size);
+}
+
+uint16_t d_registers::batch_read_in_word_(size_t offset, size_t size, uint16_t* buffer_ptr, uint16_t buffer_size) noexcept
+{
 	pthread_mutex_lock(&__registers_op_mutex);
 	memcpy(buffer_ptr, __data_ptr + offset, size * 2);
 	pthread_mutex_unlock(&__registers_op_mutex);
 	return 0xFFFF & ORBMENT_OK;
 }
 
-uint16_t d_registers::batch_write_in_word(size_t offset, size_t size, uint16_t* buffer_ptr, uint16_t buffer_size) noexcept
+uint16_t d_registers::batch_write_in_word_(size_t offset, size_t size, uint16_t* buffer_ptr, uint16_t buffer_size) noexcept
 {
-	if(offset + size > __data_size || offset >= __data_size)
-		return 0xFFFF & SLMP_DEV_ADDR_OUT_OF_RANGE;
-	if(size > buffer_size)
-		return 0xFFFF & SLMP_INSUFFICIENT_BUFFER_SPACE;
-
 	pthread_mutex_lock(&__registers_op_mutex);
 	memcpy(__data_ptr + offset, buffer_ptr, size * 2);
 	pthread_mutex_unlock(&__registers_op_mutex);
 	return 0xFFFF & ORBMENT_OK;
 }
 
-uint16_t d_registers::block_read(memory_block_t *blks, size_t num_of_blks) noexcept
+uint16_t d_registers::block_check(const memory_block_t *blks, size_t num_of_blks) noexcept
 {
 	for(size_t i = 0; i < num_of_blks; ++i)
 	{
@@ -87,7 +105,29 @@ uint16_t d_registers::block_read(memory_block_t *blks, size_t num_of_blks) noexc
 		if(blk->offset + blk->word_size > __data_size || blk->offset >= __data_size)
 			return 0xFFFF & SLMP_DEV_ADDR_OUT_OF_RANGE;
 	}
+	return 0xFFFF & ORBMENT_OK;
+}
 
+uint16_t d_registers::block_read(memory_block_t *blks, size_t num_of_blks) noexcept
+{
+	auto ret = block_check(blks, num_of_blks);
+	if(ret != (0xFFFF & ORBMENT_OK))
+		return ret;
+
+	return block_read_(blks, num_of_blks);
+}
+
+uint16_t d_registers::block_write(const memory_block_t *blks, size_t num_of_blks) noexcept
+{
+	auto ret = block_check(blks, num_of_blks);
+	if(ret != (0xFFFF & ORBMENT_OK))
+		return ret;
+
+	return block_write_(blks, num_of_blks);
+}
+
+uint16_t d_registers::block_read_(memory_block_t *blks, size_t num_of_blks) noexcept
+{
 	pthread_mutex_lock(&__registers_op_mutex);
 	for(size_t i = 0; i < num_of_blks; ++i)
 	{
@@ -98,15 +138,8 @@ uint16_t d_registers::block_read(memory_block_t *blks, size_t num_of_blks) noexc
 	return 0xFFFF & ORBMENT_OK;
 }
 
-uint16_t d_registers::block_write(memory_block_t *blks, size_t num_of_blks) noexcept
+uint16_t d_registers::block_write_(const memory_block_t *blks, size_t num_of_blks) noexcept
 {
-	for(size_t i = 0; i < num_of_blks; ++i)
-	{
-		auto blk = blks + i;
-		if(blk->offset + blk->word_size > __data_size || blk->offset >= __data_size)
-			return 0xFFFF & SLMP_DEV_ADDR_OUT_OF_RANGE;
-	}
-
 	pthread_mutex_lock(&__registers_op_mutex);
 	for(size_t i = 0; i < num_of_blks; ++i)
 	{

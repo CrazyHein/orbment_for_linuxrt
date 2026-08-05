@@ -13,7 +13,7 @@ namespace orb_slmp
 
 device_access::device_access(const std::shared_ptr<d_registers> &d, const std::shared_ptr<d_registers> &w): __dev_d{d}, __dev_w{w}
 {
-
+	__blocks_access_stubs.reserve(__limit_for_blks_num);
 }
 
 
@@ -208,7 +208,7 @@ uint16_t device_access::on_device_block_read_binary(uint8_t* req_buffer, uint16_
 		uint16_t numBlocks = rcmd->num_of_word_device_blocks + rcmd->num_of_bit_deivce_blocks;
 		if(numBlocks > (uint16_t)NUMBER_OF_DEVICE_POINTS_T::R_BLOCK_SIZE)
 		{
-			end = 0xFFFF & SLMP_DEV_NUM_OUT_OF_RANGE;
+			end = 0xFFFF & SLMP_DEV_BLK_OUT_OF_RANGE;
 			return 0;
 		}else if(req_size != numBlocks * sizeof(RDEVICE_SPEC_BINARY_T) + sizeof(RDEVICE_BLOCK_REQ_BINARY_T))
 		{
@@ -237,10 +237,7 @@ uint16_t device_access::on_device_block_read_binary(uint8_t* req_buffer, uint16_
 				end = 0xFFFF & SLMP_INSUFFICIENT_BUFFER_SPACE;
 				return 0;
 			}
-			__memory_block.offset = head;
-			__memory_block.word_size = spec->num_of_points;
-			__memory_block.data_ptr = (uint16_t*)(rsp_buffer + bytes);
-			end = dev->block_read(&__memory_block, 1);
+			end = dev->batch_read_in_word(head, spec->num_of_points, (uint16_t*)(rsp_buffer + bytes), spec->num_of_points);
 			if(end == (0xFFFF & ORBMENT_OK))
 				bytes += spec->num_of_points * 2;
 			else
@@ -269,7 +266,7 @@ uint16_t device_access::on_device_block_read_binary(uint8_t* req_buffer, uint16_
 		uint16_t numBlocks = qcmd->num_of_word_device_blocks + qcmd->num_of_bit_deivce_blocks;
 		if(numBlocks > (uint16_t)NUMBER_OF_DEVICE_POINTS_T::Q_BLOCK_SIZE)
 		{
-			end = 0xFFFF & SLMP_DEV_NUM_OUT_OF_RANGE;
+			end = 0xFFFF & SLMP_DEV_BLK_OUT_OF_RANGE;
 			return 0;
 		}else if(req_size != numBlocks * sizeof(DEVICE_SPEC_BINARY_T) + sizeof(DEVICE_BLOCK_REQ_BINARY_T))
 		{
@@ -298,10 +295,7 @@ uint16_t device_access::on_device_block_read_binary(uint8_t* req_buffer, uint16_
 				end = 0xFFFF & SLMP_INSUFFICIENT_BUFFER_SPACE;
 				return 0;
 			}
-			__memory_block.offset = head;
-			__memory_block.word_size = spec->num_of_points;
-			__memory_block.data_ptr = (uint16_t*)(rsp_buffer + bytes);
-			end = dev->block_read(&__memory_block, 1);
+			end = dev->batch_read_in_word(head, spec->num_of_points, (uint16_t*)(rsp_buffer + bytes),  spec->num_of_points);
 			if(end == (0xFFFF & ORBMENT_OK))
 				bytes += spec->num_of_points * 2;
 			else
@@ -324,6 +318,7 @@ uint16_t device_access::on_device_block_read_binary(uint8_t* req_buffer, uint16_
 
 uint16_t device_access::on_device_block_write_binary(uint8_t* req_buffer, uint16_t req_size, uint8_t* rsp_buffer, uint16_t rsp_size, uint16_t& end) noexcept
 {
+	__blocks_access_stubs.clear();
 	end = (0xFFFF & ORBMENT_OK);
 	GENERAL_COMMAND_BINARY_T* cmd = (GENERAL_COMMAND_BINARY_T*)req_buffer;
 	DEVICE_BLOCK_REQ_BINARY_T *qcmd =  (DEVICE_BLOCK_REQ_BINARY_T*)cmd;
@@ -349,7 +344,7 @@ uint16_t device_access::on_device_block_write_binary(uint8_t* req_buffer, uint16
 		uint16_t numBlocks = rcmd->num_of_word_device_blocks + rcmd->num_of_bit_deivce_blocks;
 		if(numBlocks > (uint16_t)NUMBER_OF_DEVICE_POINTS_T::R_BLOCK_SIZE)
 		{
-			end = 0xFFFF & SLMP_DEV_NUM_OUT_OF_RANGE;
+			end = 0xFFFF & SLMP_DEV_BLK_OUT_OF_RANGE;
 			return 0;
 		}
 		for(size_t i = 0; i < rcmd->num_of_word_device_blocks; ++i)
@@ -379,14 +374,9 @@ uint16_t device_access::on_device_block_write_binary(uint8_t* req_buffer, uint16
 				end = 0xFFFF & SLMP_INVALID_COMMAND;
 				return 0;
 			}
-			__memory_block.offset = head;
-			__memory_block.word_size = spec->num_of_points;
-			__memory_block.data_ptr = (uint16_t*)((uint8_t*)spec + sizeof(RDEVICE_SPEC_BINARY_T));
-			end = dev->block_write(&__memory_block, 1);
-			if(end == (0xFFFF & ORBMENT_OK))
-				bytes += spec->num_of_points * 2;
-			else
-				return 0;
+
+			__blocks_access_stubs.emplace_back(dev, head, spec->num_of_points, (uint16_t*)((uint8_t*)spec + sizeof(RDEVICE_SPEC_BINARY_T)));
+			bytes += spec->num_of_points * 2;
 
 			if(bytes > (uint16_t)NUMBER_OF_DEVICE_POINTS_T::BATCH_WRITE_WORD_BINARY * 2)
 			{
@@ -399,6 +389,16 @@ uint16_t device_access::on_device_block_write_binary(uint8_t* req_buffer, uint16
 			end = 0xFFFF & SLMP_DEV_CODE_OUT_OF_RANGE;
 			return 0;
 		}
+
+		for(const auto& stub : __blocks_access_stubs)
+		{
+			end = stub.dev->block_check(&stub.addr, 1);
+			if(end != (0xFFFF & ORBMENT_OK))
+				return 0;
+		}
+		for(const auto& stub : __blocks_access_stubs)
+			stub.dev->block_write_(&stub.addr, 1);
+
 		return 0;
 	}
 	else
@@ -411,7 +411,7 @@ uint16_t device_access::on_device_block_write_binary(uint8_t* req_buffer, uint16
 		uint16_t numBlocks = qcmd->num_of_word_device_blocks + qcmd->num_of_bit_deivce_blocks;
 		if(numBlocks > (uint16_t)NUMBER_OF_DEVICE_POINTS_T::Q_BLOCK_SIZE)
 		{
-			end = 0xFFFF & SLMP_DEV_NUM_OUT_OF_RANGE;
+			end = 0xFFFF & SLMP_DEV_BLK_OUT_OF_RANGE;
 			return 0;
 		}
 		for(size_t i = 0; i < qcmd->num_of_word_device_blocks; ++i)
@@ -441,14 +441,9 @@ uint16_t device_access::on_device_block_write_binary(uint8_t* req_buffer, uint16
 				end = 0xFFFF & SLMP_INVALID_COMMAND;
 				return 0;
 			}
-			__memory_block.offset = head;
-			__memory_block.word_size = spec->num_of_points;
-			__memory_block.data_ptr = (uint16_t*)((uint8_t*)spec + sizeof(DEVICE_SPEC_BINARY_T));
-			end = dev->block_write(&__memory_block, 1);
-			if(end == (0xFFFF & ORBMENT_OK))
-				bytes += spec->num_of_points * 2;
-			else
-				return 0;
+
+			__blocks_access_stubs.emplace_back(dev, head, spec->num_of_points, (uint16_t*)((uint8_t*)spec + sizeof(DEVICE_SPEC_BINARY_T)));
+			bytes += spec->num_of_points * 2;
 
 			if(bytes > (uint16_t)NUMBER_OF_DEVICE_POINTS_T::BATCH_WRITE_WORD_BINARY * 2)
 			{
@@ -461,6 +456,16 @@ uint16_t device_access::on_device_block_write_binary(uint8_t* req_buffer, uint16
 			end = 0xFFFF & SLMP_DEV_CODE_OUT_OF_RANGE;
 			return 0;
 		}
+
+		for(const auto& stub : __blocks_access_stubs)
+		{
+			end = stub.dev->block_check(&stub.addr, 1);
+			if(end != (0xFFFF & ORBMENT_OK))
+				return 0;
+		}
+		for(const auto& stub : __blocks_access_stubs)
+			stub.dev->block_write_(&stub.addr, 1);
+
 		return 0;
 	}
 }

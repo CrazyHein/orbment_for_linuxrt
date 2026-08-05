@@ -8,6 +8,8 @@
 #ifndef SLMP_COMMAND_DEVICE_ACCESS_HPP_
 #define SLMP_COMMAND_DEVICE_ACCESS_HPP_
 
+#include <vector>
+
 #include "cmd_def.hpp"
 
 #include "../memory/d_registers.hpp"
@@ -84,6 +86,14 @@ typedef struct RDEVICE_BLOCK_REQ_BINARY
 
 #pragma pack()
 
+typedef struct blocks_access_stub
+{
+	std::shared_ptr<d_registers> dev;
+	memory_block_t addr;
+	blocks_access_stub(const std::shared_ptr<d_registers>& device, size_t offset, size_t word_size, uint16_t* data_ptr):
+		dev{device}, addr{offset, word_size, data_ptr}{}
+}blocks_access_stub_t;
+
 class device_access
 {
 public:
@@ -95,8 +105,11 @@ public:
 private:
 	std::shared_ptr<d_registers> __dev_d;
 	std::shared_ptr<d_registers> __dev_w;
-//	memory_block_t __memory_blocks[(size_t)NUMBER_OF_DEVICE_POINTS_T::Q_BLOCK_SIZE];
-	memory_block_t __memory_block{};
+
+	static constexpr size_t __limit_for_blks_num = (uint16_t)NUMBER_OF_DEVICE_POINTS_T::R_BLOCK_SIZE > (uint16_t)NUMBER_OF_DEVICE_POINTS_T::Q_BLOCK_SIZE ?
+			(uint16_t)NUMBER_OF_DEVICE_POINTS_T::R_BLOCK_SIZE : (uint16_t)NUMBER_OF_DEVICE_POINTS_T::Q_BLOCK_SIZE;
+
+	std::vector<blocks_access_stub_t> __blocks_access_stubs{};
 
 };
 
